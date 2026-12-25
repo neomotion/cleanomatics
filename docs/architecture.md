@@ -96,4 +96,4 @@ Response 200:
    - identical writes within a turn run once; writes are never retried;
    - answers mentioning task ids, dates or document ids not present in evidence/tool results/user message are replaced by a deterministic rendering of the real results.
 5. `route` is computed from what actually ran, never self-reported by the model.
-6. LLM timeout/error: SDK retry (1) with backoff, then circuit breaker, then `fallback` mode: KB answers and task reads only, writes refused honestly. If a write already ran before the failure, its real result is reported and it is not repeated.
+6. LLM timeout/error: one short retry for 429, 5xx and dropped connections (never after a timeout), then circuit breaker, then `fallback` mode: KB answers and task reads only, writes refused honestly. If a write already ran before the failure, its real result is reported and it is not repeated.

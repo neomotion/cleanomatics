@@ -37,7 +37,7 @@ Response 200
     "threshold": 0.35
   },
   "mode": "offline",
-  "requestId": "8e6dab8c-f092-437b-b52a-f5cb792697c1"
+  "requestId": "468f78dd-cbef-4626-8e8e-7a3eb2af41ad"
 }
 ```
 
@@ -74,8 +74,8 @@ Response 200
             "priority": "high",
             "dueDate": "2026-12-26",
             "createdBy": "assistant",
-            "createdAt": "2026-12-25T12:59:44.345Z",
-            "updatedAt": "2026-12-25T12:59:44.345Z"
+            "createdAt": "2026-12-25T13:18:31.734Z",
+            "updatedAt": "2026-12-25T13:18:31.734Z"
           },
           {
             "id": 5,
@@ -84,8 +84,8 @@ Response 200
             "status": "completed",
             "priority": "high",
             "dueDate": "2026-12-29",
-            "createdAt": "2026-12-24T18:59:44.345Z",
-            "updatedAt": "2026-12-24T18:59:44.345Z",
+            "createdAt": "2026-12-24T19:18:31.734Z",
+            "updatedAt": "2026-12-24T19:18:31.734Z",
             "createdBy": "user"
           },
           {
@@ -95,8 +95,8 @@ Response 200
             "status": "pending",
             "priority": "high",
             "dueDate": "2026-12-24",
-            "createdAt": "2026-12-24T06:59:44.345Z",
-            "updatedAt": "2026-12-24T06:59:44.345Z",
+            "createdAt": "2026-12-24T07:18:31.734Z",
+            "updatedAt": "2026-12-24T07:18:31.734Z",
             "createdBy": "user"
           },
           {
@@ -106,8 +106,8 @@ Response 200
             "status": "in_progress",
             "priority": "high",
             "dueDate": "2026-12-27",
-            "createdAt": "2026-12-23T18:59:44.345Z",
-            "updatedAt": "2026-12-23T18:59:44.345Z",
+            "createdAt": "2026-12-23T19:18:31.734Z",
+            "updatedAt": "2026-12-23T19:18:31.734Z",
             "createdBy": "user"
           }
         ],
@@ -119,7 +119,7 @@ Response 200
   "tasksChanged": false,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "c454b652-8d95-4cb1-a9ef-36eb1f9742d7"
+  "requestId": "d613d0ba-99f8-4426-aa42-d6ae5caec55f"
 }
 ```
 
@@ -162,8 +162,8 @@ Response 200
         "status": "pending",
         "priority": "high",
         "dueDate": null,
-        "createdAt": "2026-12-25T18:59:44.358Z",
-        "updatedAt": "2026-12-25T18:59:44.358Z",
+        "createdAt": "2026-12-25T19:18:31.748Z",
+        "updatedAt": "2026-12-25T19:18:31.748Z",
         "createdBy": "assistant"
       }
     }
@@ -176,7 +176,7 @@ Response 200
     "threshold": 0.35
   },
   "mode": "offline",
-  "requestId": "c1aab34e-067c-4c96-a73f-fbcca66e01a5"
+  "requestId": "38245927-66e8-4f74-9e76-a5d9732e8d76"
 }
 ```
 
@@ -206,7 +206,7 @@ Response 200
     "threshold": 0.35
   },
   "mode": "offline",
-  "requestId": "1213e70d-99a0-4adf-8937-a18f01e76bae"
+  "requestId": "1330a9d5-c145-4761-babc-a7438bf7047c"
 }
 ```
 
@@ -232,7 +232,7 @@ Response 200
     "threshold": 0.35
   },
   "mode": "offline",
-  "requestId": "310015da-8dc6-43b5-9157-cb42c416d4f6"
+  "requestId": "f746ce53-6c9f-4a7d-855e-b7896c97f4c6"
 }
 ```
 
@@ -269,7 +269,7 @@ Response 200
   "tasksChanged": false,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "b8030057-d365-4ed1-86da-c384d61f01f8"
+  "requestId": "4572e9f4-a827-4de3-97f7-c361528f80be"
 }
 ```
 
@@ -283,7 +283,7 @@ Response 200
 
 ```json
 {
-  "answer": "Which task should I update? Please give its id and what to change.",
+  "answer": "Which task do you mean? Please give its id and what you want to do with it.",
   "route": "none",
   "evidence": [],
   "toolCalls": [],
@@ -291,7 +291,7 @@ Response 200
   "tasksChanged": false,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "3fb75193-4431-4a04-8201-56b00f23d261"
+  "requestId": "5dea80e9-2fa3-4e9c-adf1-b6ee309c940e"
 }
 ```
 
@@ -328,7 +328,7 @@ Response 200
   "tasksChanged": false,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "684dc240-b48e-4c3d-a407-f2edebe64759"
+  "requestId": "2e826856-bcb7-43d9-90c1-a3e69bcda003"
 }
 ```
 
@@ -362,7 +362,7 @@ Response 200
   "tasksChanged": false,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "1de03fcc-2d21-4c3a-8e9f-36dca13b3cde"
+  "requestId": "fa826a5c-03ff-4d0c-9f11-4f812b80c1c3"
 }
 ```
 
@@ -399,15 +399,15 @@ Response 200
           "status": "pending",
           "priority": "high",
           "dueDate": "2026-12-24",
-          "createdAt": "2026-12-24T06:59:44.388Z",
-          "updatedAt": "2026-12-24T06:59:44.388Z",
+          "createdAt": "2026-12-24T07:18:31.772Z",
+          "updatedAt": "2026-12-24T07:18:31.772Z",
           "createdBy": "user"
         }
       }
     }
   ],
   "needsConfirmation": {
-    "pendingActionId": "d2c47eb8-64f2-47d8-a6a2-5a49d971eb45",
+    "pendingActionId": "da8321d6-27e2-4d0b-bc4f-7a943feb3950",
     "action": "delete_task",
     "task": {
       "id": 3,
@@ -416,23 +416,23 @@ Response 200
       "status": "pending",
       "priority": "high",
       "dueDate": "2026-12-24",
-      "createdAt": "2026-12-24T06:59:44.388Z",
-      "updatedAt": "2026-12-24T06:59:44.388Z",
+      "createdAt": "2026-12-24T07:18:31.772Z",
+      "updatedAt": "2026-12-24T07:18:31.772Z",
       "createdBy": "user"
     },
-    "expiresAt": "2026-12-25T19:04:44.390Z"
+    "expiresAt": "2026-12-25T19:23:31.773Z"
   },
   "tasksChanged": false,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "4e003ce0-788a-4516-98b6-fc6012a8bf63"
+  "requestId": "20d5269b-2a88-489d-bfe3-e7f1b5ccc607"
 }
 ```
 
 ```http
 POST /api/assistant/chat
 
-{"message":"","confirm":true,"pendingActionId":"d2c47eb8-64f2-47d8-a6a2-5a49d971eb45"}
+{"message":"","confirm":true,"pendingActionId":"da8321d6-27e2-4d0b-bc4f-7a943feb3950"}
 ```
 
 Response 200
@@ -455,8 +455,8 @@ Response 200
         "status": "pending",
         "priority": "high",
         "dueDate": "2026-12-24",
-        "createdAt": "2026-12-24T06:59:44.388Z",
-        "updatedAt": "2026-12-24T06:59:44.388Z",
+        "createdAt": "2026-12-24T07:18:31.772Z",
+        "updatedAt": "2026-12-24T07:18:31.772Z",
         "createdBy": "user"
       }
     }
@@ -465,14 +465,14 @@ Response 200
   "tasksChanged": true,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "cc4069bf-4477-4877-90d9-9ee611066dec"
+  "requestId": "107f6499-6f18-4f95-a2f0-4541084e26f5"
 }
 ```
 
 ```http
 POST /api/assistant/chat
 
-{"message":"","confirm":true,"pendingActionId":"d2c47eb8-64f2-47d8-a6a2-5a49d971eb45"}
+{"message":"","confirm":true,"pendingActionId":"da8321d6-27e2-4d0b-bc4f-7a943feb3950"}
 ```
 
 Response 200
@@ -487,7 +487,7 @@ Response 200
   "tasksChanged": false,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "9144e40f-c7a6-4a35-be7d-95187aab44d4"
+  "requestId": "b3577160-daa8-4f3e-8d71-e7eebcaa061e"
 }
 ```
 
@@ -539,8 +539,8 @@ Response 200
         "status": "pending",
         "priority": "medium",
         "dueDate": null,
-        "createdAt": "2026-12-25T18:59:44.400Z",
-        "updatedAt": "2026-12-25T18:59:44.400Z",
+        "createdAt": "2026-12-25T19:18:31.778Z",
+        "updatedAt": "2026-12-25T19:18:31.778Z",
         "createdBy": "assistant"
       }
     }
@@ -549,7 +549,7 @@ Response 200
   "tasksChanged": true,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "6b94df12-6a70-48e1-aa17-5d8346c25d68"
+  "requestId": "437edc91-aed9-4d2e-bc75-9d6f750cedc1"
 }
 ```
 
@@ -581,8 +581,8 @@ Response 200 (Idempotent-Replayed: true)
         "status": "pending",
         "priority": "medium",
         "dueDate": null,
-        "createdAt": "2026-12-25T18:59:44.400Z",
-        "updatedAt": "2026-12-25T18:59:44.400Z",
+        "createdAt": "2026-12-25T19:18:31.778Z",
+        "updatedAt": "2026-12-25T19:18:31.778Z",
         "createdBy": "assistant"
       }
     }
@@ -591,7 +591,7 @@ Response 200 (Idempotent-Replayed: true)
   "tasksChanged": true,
   "retrieval": null,
   "mode": "offline",
-  "requestId": "6b94df12-6a70-48e1-aa17-5d8346c25d68"
+  "requestId": "437edc91-aed9-4d2e-bc75-9d6f750cedc1"
 }
 ```
 
@@ -611,8 +611,8 @@ Response 200
       "status": "pending",
       "priority": "medium",
       "dueDate": null,
-      "createdAt": "2026-12-25T18:59:44.400Z",
-      "updatedAt": "2026-12-25T18:59:44.400Z",
+      "createdAt": "2026-12-25T19:18:31.778Z",
+      "updatedAt": "2026-12-25T19:18:31.778Z",
       "createdBy": "assistant"
     }
   ],

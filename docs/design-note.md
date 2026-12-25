@@ -56,9 +56,9 @@ Two more layers of state help. Within a turn, an identical write requested twice
 ## 5. The LLM or an external API takes 8 to 10 seconds, or fails
 
 - **Timeouts:** one limit per model call and one deadline for the whole turn, so slow steps cannot add up without limit.
-- **Retries:** at most one, only for temporary errors (timeout, 429, 5xx), never for a 400 or 401.
-- **Backoff with jitter:** wait longer between attempts, with some randomness, so clients do not all retry at once.
-- **Circuit breaker:** after three failures in a row, skip the model for 30 seconds and go straight to the fallback. This is what fixes "very slow when the LLM is down".
+- **Retries:** at most one, only for errors that can pass quickly (429, 5xx, dropped connection), never for a 400 or 401. A timeout is not retried: the user has already waited the full limit.
+- **Backoff:** wait briefly before the retry. With many servers, add random jitter so they do not all retry at once.
+- **Circuit breaker:** after two timeouts or three other failures in a row, skip the model for 30 seconds and go straight to the fallback. The first two users still wait for one timeout each; everyone after them gets an immediate answer.
 - **Fallback:** quote the best policy passage or run a simple task read, and say the model is unavailable. Writes are refused and the user is sent to the normal form, because a rule-based guess is not good enough to change data.
 
 **Why retries must not repeat a write.** A timeout does not mean failure; the task may have been created and only the reply lost. Repeating a read is harmless, repeating a create makes a duplicate. So only the model call is retried, because it changes nothing. Tools are never retried automatically, and a client retry is safe only because it carries the same idempotency key. If the model fails after a write, the user gets the real stored result.
@@ -70,9 +70,9 @@ One structured line per request, joined by `requestId`: route, mode, latency, nu
 | To catch | Watch |
 |---|---|
 | Hallucinations | Rate of answers rejected by the grounding check; weekly human review of a sample |
-| Poor retrieval | Score distribution, "cannot verify" rate, the most common rejected queries |
-| Tool failures | Error rate per tool and error code; duplicate replays |
-| Slow requests | p50/p95/p99 split into model and tool time; timeout, fallback and circuit-open rate |
+| Poor retrieval | Score distribution, "cannot verify" rate |
+| Tool failures | Error rate per tool and error code |
+| Slow requests | p50/p95/p99 latency against number of model calls; fallback rate |
 
 Alert on p95 latency, fallback rate and tool error rate. Run the evaluation cases on every prompt, model or threshold change.
 
@@ -83,6 +83,7 @@ Alert on p95 latency, fallback rate and tool error rate. Run the evaluation case
 ## Where Part B differs from this note
 
 - The idempotency store, pending actions and circuit breaker live in one process's memory, because the assignment allows no database. They are lost on restart and would not be shared between servers.
-- Metrics are log lines only; there is no dashboard or alerting.
+- Metrics are log lines only; there is no dashboard or alerting. A larger system should also time the model and each tool separately.
+- The real system prompt is longer than section 7: it adds the tool rules and today's date.
 - There is no reranker. With eight short documents the two score cut-offs are enough.
-- The grounding check covers ids, dates and citations. It does not prove that every sentence follows from the passage; that would need a second model as judge.
+- The grounding check covers ids, dates, task fields and citations. It does not prove that every sentence follows from the passage; that would need a second model as judge.
