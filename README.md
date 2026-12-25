@@ -115,10 +115,10 @@ Raw BM25 scores have no fixed range, so each score is divided by the highest sco
 
 | Question | Best score | Covered? |
 |---|---|---|
-| What is the difference between medium and high priority? | 0.850 | Yes |
-| How are priorities defined? | 0.667 | Yes |
+| What is the difference between medium and high priority? | 0.851 | Yes |
+| How are priorities defined? | 0.669 | Yes |
 | Can I delete many tasks in bulk? | 0.621 | Yes |
-| What is the status of my pizza order? | 0.292 | No |
+| What is the status of my pizza order? | 0.291 | No |
 | What is our refund policy? | 0.244 | No |
 | What is the weather in Delhi? | 0.000 | No |
 

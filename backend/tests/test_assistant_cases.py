@@ -48,7 +48,7 @@ def test_case_3_create_and_ask_for_the_priority_uses_both():
     assert names(response) == ["create_task"]
     created = get_task(response["toolCalls"][0]["result"]["id"])
     assert (created["title"], created["priority"], created["createdBy"]) == ("Fix the login bug", "high", "assistant")
-    assert "login bug locks people out" in response["answer"]
+    assert "any bug in login" in response["answer"]
     assert "[priority-definitions]" in response["answer"]
     assert response["tasksChanged"] is True
 
