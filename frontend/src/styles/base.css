@@ -1,0 +1,376 @@
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f1f5f4, #0e1614);
+  --surface: light-dark(#ffffff, #16211e);
+  --surface-raised: light-dark(#f7faf9, #1d2a26);
+  --line: light-dark(#d6e0dd, #2b3b36);
+  --line-strong: light-dark(#7d908a, #6b817a);
+  --text: light-dark(#14231f, #e6efec);
+  --text-muted: light-dark(#51645e, #a0b3ad);
+  --accent: light-dark(#0d6b56, #6fd3b6);
+  --accent-hover: light-dark(#095543, #8fe0c8);
+  --accent-soft: light-dark(#dcefe9, #1c3a32);
+  --on-accent: light-dark(#ffffff, #08221b);
+  --info: light-dark(#1f5a8c, #8fc4ee);
+  --info-soft: light-dark(#e0edf8, #1b3245);
+  --warn: light-dark(#7d4e00, #ecc06f);
+  --warn-soft: light-dark(#fbeed3, #3a2f17);
+  --danger: light-dark(#a92c21, #ff9d91);
+  --danger-soft: light-dark(#fce8e5, #40211d);
+  --on-danger: light-dark(#ffffff, #330a05);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 8px;
+  --radius-large: 12px;
+
+  font: 400 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+ul,
+ol,
+blockquote,
+pre {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 18px;
+}
+
+h3 {
+  font-size: 16px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+h1:focus {
+  outline: none;
+}
+
+.muted,
+.hint {
+  color: var(--text-muted);
+}
+
+.hint {
+  font-size: 13px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Buttons */
+.button,
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+.button:hover:enabled,
+.icon-button:hover:enabled {
+  background: var(--accent-soft);
+}
+
+.button:disabled,
+.icon-button:disabled,
+.send-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.icon-button {
+  width: 40px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.button-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button-primary:hover:enabled {
+  background: var(--accent-hover);
+}
+
+.button-danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.button-danger:hover:enabled {
+  background: var(--danger);
+  filter: brightness(0.92);
+}
+
+.button-small {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+}
+
+.button-quiet {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  gap: 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.button-quiet:hover:enabled {
+  color: var(--accent);
+}
+
+.button-quiet-danger:hover:enabled {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+/* Form fields */
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field > label,
+.field > span:first-child {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  font-size: 13px;
+  color: var(--danger);
+}
+
+::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* Badges */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badge-in_progress {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.badge-completed,
+.badge-assistant {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.badge-medium {
+  color: var(--text);
+}
+
+.badge-high {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+/* Error banner */
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.error-banner svg {
+  flex: none;
+}
+
+.error-banner p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.error-banner .button {
+  color: var(--text);
+}
+
+/* Dialog */
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.28);
+}
+
+.dialog::backdrop {
+  background: rgb(6 16 13 / 0.55);
+}
+
+.dialog-header,
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.dialog-header {
+  align-items: start;
+  justify-content: space-between;
+}
+
+.dialog-header h2 {
+  padding-top: 9px;
+}
+
+.dialog-header .icon-button {
+  flex: none;
+  margin-right: calc(-1 * var(--space-2));
+}
+
+.dialog-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: 0 var(--space-5) var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.dialog-footer {
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
