@@ -1,0 +1,274 @@
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-right: auto;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.dashboard {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5);
+}
+
+.dashboard > * {
+  min-width: 0;
+}
+
+.dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+/* Filters */
+.filter-bar {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(0, 136px)) 148px;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.search-input {
+  position: relative;
+}
+
+.search-input svg {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  color: var(--text-muted);
+}
+
+.search-input input {
+  padding-left: 36px;
+}
+
+.filter-order {
+  padding: 0 var(--space-3);
+}
+
+/* Task list */
+.task-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  overflow: hidden;
+  transition: opacity 150ms 150ms;
+}
+
+.task-list[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.task-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-4) var(--space-5);
+}
+
+.task-card + .task-card,
+.skeleton-row + .skeleton-row {
+  border-top: 1px solid var(--line);
+}
+
+.task-main {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.task-id {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-completed h3 {
+  color: var(--text-muted);
+}
+
+.task-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.task-dates {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  font-size: 14px;
+}
+
+.task-dates dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.overdue {
+  color: var(--danger);
+}
+
+.task-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-1);
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* Task details */
+.task-full-description {
+  white-space: pre-wrap;
+}
+
+.task-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.task-facts dt {
+  color: var(--text-muted);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* Loading, empty, paging, notice */
+.skeleton-row {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+.skeleton {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--line);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton:nth-child(1) {
+  width: 45%;
+}
+
+.skeleton:nth-child(2) {
+  width: 85%;
+}
+
+.skeleton:nth-child(3) {
+  width: 25%;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: 64px var(--space-5);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-large);
+  text-align: center;
+}
+
+.empty-state p {
+  max-width: 44ch;
+  color: var(--text-muted);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.notice {
+  position: fixed;
+  bottom: var(--space-5);
+  left: var(--space-5);
+  z-index: 1;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+/* Kept in the page while empty so screen readers notice when text appears. */
+.notice:empty {
+  padding: 0;
+}
+
+@media (max-width: 860px), (min-width: 1080px) and (max-width: 1240px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-header,
+  .dashboard {
+    padding-inline: var(--space-4);
+  }
+
+  .dashboard {
+    padding-block: var(--space-5);
+  }
+
+  .task-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+  }
+
+  .task-dates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--space-1);
+  }
+
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dialog-header,
+  .dialog-footer,
+  .dialog-body {
+    padding-inline: var(--space-4);
+  }
+}
