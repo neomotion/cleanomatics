@@ -7,6 +7,7 @@ Run from the backend folder: python -m scripts.evaluate
 import json
 import os
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -23,7 +24,8 @@ OUTPUT = Path(__file__).parents[2] / "docs" / "sample-requests.md"
 class Api:
     """Sends requests and keeps them for the document."""
 
-    def __init__(self, client):
+    def __init__(self, client, pause=0):
+        self.pause = pause
         self.client = client
         self.exchanges = []
 
@@ -33,6 +35,7 @@ class Api:
         return response.json()
 
     def chat(self, message="", headers=None, **fields):
+        time.sleep(self.pause if message else 0)
         return self.request("POST", "/api/assistant/chat", {"message": message, **fields}, headers)
 
     # Checks that are not part of the document.
@@ -168,14 +171,14 @@ def describe(exchange):
 def main():
     load_dotenv()
     os.environ.pop("FORCE_TOOL_FAILURE", None)
-    uses_claude = config.llm_provider() == "anthropic"
-    provider = f"Claude ({config.llm_model()})" if uses_claude else "offline planner (rule-based, not an LLM)"
-    expected_mode = "llm" if uses_claude else "offline"
+    uses_gemini = config.llm_provider() == "gemini"
+    provider = f"Gemini ({config.llm_model()})" if uses_gemini else "offline planner (rule-based, not an LLM)"
+    expected_mode = "llm" if uses_gemini else "offline"
     print(f"Provider: {provider}\n")
 
     note = (
         ""
-        if uses_claude
+        if uses_gemini
         else " No API key was set, so no language model was involved. With a key, the wording of the answers will differ."
     )
     document = [
@@ -187,7 +190,7 @@ def main():
     with TestClient(create_app()) as client:
         for title, run_case in CASES.items():
             reset_tasks()
-            api = Api(client)
+            api = Api(client, pause=8 if uses_gemini else 0)  # the free tier allows 15 model calls a minute
             checks = run_case(api)
             modes = {exchange[4].json().get("mode") for exchange in api.exchanges} - {None}
             checks[f"mode is {expected_mode}"] = modes == {expected_mode}

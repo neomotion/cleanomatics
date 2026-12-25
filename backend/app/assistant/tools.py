@@ -33,16 +33,18 @@ _FIELDS = {
 
 TOOL_DEFINITIONS = [
     {
+        "type": "function",
         "name": "search_knowledge_base",
         "description": "Search the task guides: priority, status, due dates, deletion, titles, descriptions, ownership, what the assistant can do. Call this before answering any question about a policy, rule, definition or recommendation. An empty result means the guides do not cover it.",
-        "input_schema": _object(
+        "parameters": _object(
             {"query": {"type": "string", "description": "The user's question, in the user's own words."}}, ("query",)
         ),
     },
     {
+        "type": "function",
         "name": "list_tasks",
         "description": "List or search live tasks. Call this when the user asks which tasks exist or match something, or when they refer to a task without giving its id. All filters are optional and combine with AND. For overdue tasks set dueBefore to today and ignore completed ones.",
-        "input_schema": _object(
+        "parameters": _object(
             {
                 "status": _STATUS,
                 "priority": _PRIORITY,
@@ -55,35 +57,40 @@ TOOL_DEFINITIONS = [
         ),
     },
     {
+        "type": "function",
         "name": "get_task",
         "description": "Get one task by id. Call this when the user asks about a specific task id.",
-        "input_schema": _object({"id": _ID}, ("id",)),
+        "parameters": _object({"id": _ID}, ("id",)),
     },
     {
+        "type": "function",
         "name": "create_task",
         "description": "Create one task. Call this only when the user asks for a new task. If the user gave no details, the description restates their request and adds no new facts. Omitted fields default to priority medium, status pending, no due date.",
-        "input_schema": _object(_FIELDS, ("title", "description")),
+        "parameters": _object(_FIELDS, ("title", "description")),
     },
     {
+        "type": "function",
         "name": "update_task",
         "description": "Change fields of one existing task. Call this only when the user asks for the change. The id must come from the user or from a search that found exactly one task. If several tasks match, use ask_user instead.",
-        "input_schema": _object(
+        "parameters": _object(
             {"id": _ID, "fields": {**_object(_FIELDS), "description": "Only the fields to change, at least one."}},
             ("id", "fields"),
         ),
     },
     {
+        "type": "function",
         "name": "delete_task",
         "description": "Ask to delete one task. This does NOT delete it: the app shows the task and waits for the user to confirm. Never say that it has been deleted. The id rules are the same as for update_task.",
-        "input_schema": _object({"id": _ID}, ("id",)),
+        "parameters": _object({"id": _ID}, ("id",)),
     },
     {
+        "type": "function",
         "name": "ask_user",
         "description": "Ask the user one short question and stop. Call this when a request is unclear, when a task id is missing, when several tasks match, or to reply to a greeting by asking what they need.",
-        "input_schema": _object({"question": {"type": "string"}}, ("question",)),
+        "parameters": _object({"question": {"type": "string"}}, ("question",)),
     },
 ]
-_ARGUMENTS = {tool["name"]: tool["input_schema"]["properties"] for tool in TOOL_DEFINITIONS}
+_ARGUMENTS = {tool["name"]: tool["parameters"]["properties"] for tool in TOOL_DEFINITIONS}
 
 
 def _task_id(args: dict) -> int:

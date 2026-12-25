@@ -23,15 +23,17 @@ def cors_origins() -> list[str]:
     return [origin.strip() for origin in origins.split(",") if origin.strip()]
 
 
+def gemini_api_key() -> str:
+    return _env("GEMINI_API_KEY")
+
+
 def llm_provider() -> str:
-    explicit = _env("LLM_PROVIDER").lower()
-    if explicit in ("anthropic", "offline"):
-        return explicit
-    return "anthropic" if _env("ANTHROPIC_API_KEY") else "offline"
+    """Without a key, or with LLM_PROVIDER=offline, the rule-based planner answers."""
+    return "gemini" if gemini_api_key() and _env("LLM_PROVIDER").lower() != "offline" else "offline"
 
 
 def llm_model() -> str:
-    return _env("LLM_MODEL") or "claude-opus-5-6"
+    return _env("LLM_MODEL") or "gemini-3.5-flash-lite"
 
 
 def llm_timeout() -> float:

@@ -1,4 +1,4 @@
-"""NOT an LLM. A small rule-based planner with the same interface as the Claude client, so the app and its tests
+"""NOT an LLM. A small rule-based planner with the same interface as the Gemini client, so the app and its tests
 run without an API key, and reads keep working when the model is down.
 
 One rule keeps it honest: it recognises a few command shapes, and every meaningful word must fit the shape.

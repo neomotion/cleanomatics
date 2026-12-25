@@ -7,7 +7,7 @@ React UI ── src/api ──► /api/tasks ───────────�
                                                             ├─► task_service ► in-memory dict
 Chat panel ─ src/api ─► /api/assistant/chat ► agent ► tools ┘
                                           └► retrieval (BM25 over backend/kb/*.md)
-                                          └► llm (Claude | offline planner)
+                                          └► llm (Gemini | offline planner)
 ```
 
 ## Backend layout (Python >= 3.11, FastAPI)
@@ -25,7 +25,7 @@ backend/
   app/services/idempotency.py    Idempotency-Key handling for POST
   app/assistant/agent.py         one chat turn: model loop, running tools, choosing the answer
   app/assistant/                 turn, tools, guards, grounding, retrieval, pending_actions, dates, prompt
-  app/assistant/llm/             claude (official SDK), offline (rule-based planner)
+  app/assistant/llm/             gemini (official SDK), offline (rule-based planner)
   scripts/                       evaluate, calibrate_threshold
   tests/                         pytest
 ```
@@ -55,7 +55,7 @@ The routes are `async def` and the service never awaits, so on the single event 
 | POST | /api/tasks | 201 task | 400 |
 | PUT | /api/tasks/:id | 200 task | 400, 404 |
 | DELETE | /api/tasks/:id | 200 deleted task | 404 |
-| GET | /api/health | 200 `{status, llm: "anthropic"\|"offline", model}` | |
+| GET | /api/health | 200 `{status, llm: "gemini"\|"offline", model}` | |
 | POST | /api/assistant/chat | 200 (below) | 400 |
 
 Every error: `{ "error": { "code": "VALIDATION_ERROR|NOT_FOUND|...", "message": "...", "details": [{ "field", "message" }] } }`
@@ -98,4 +98,4 @@ Response 200:
    - identical writes within a turn run once; writes are never retried;
    - answers mentioning task ids, dates or document ids not present in evidence/tool results/user message are replaced by a deterministic rendering of the real results.
 5. `route` is computed from what actually ran, never self-reported by the model.
-6. LLM timeout/error: one short retry for 429, 5xx and dropped connections (never after a timeout), then circuit breaker, then `fallback` mode: KB answers and task reads only, writes refused honestly. If a write already ran before the failure, its real result is reported and it is not repeated.
+6. LLM timeout/error: one short retry for 5xx and dropped connections (never after a timeout or a rate limit), then circuit breaker, then `fallback` mode: KB answers and task reads only, writes refused honestly. If a write already ran before the failure, its real result is reported and it is not repeated.

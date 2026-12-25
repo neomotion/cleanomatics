@@ -12,7 +12,7 @@ from app.assistant import pending_actions, retrieval
 from app.assistant.dates import today
 from app.assistant.grounding import CANNOT_VERIFY, find_problem, open_failures, render_answer
 from app.assistant.guards import asks_for_change, ids_in, looks_like_read, may_write, user_filters
-from app.assistant.llm.claude import ClaudeLlm
+from app.assistant.llm.gemini import GeminiLlm
 from app.assistant.llm.offline import OfflinePlanner
 from app.assistant.prompt import SYSTEM_PROMPT, build_user_turn
 from app.assistant.tools import TASK_TOOLS, TOOL_DEFINITIONS, WRITE_TOOLS, fail, run_tool
@@ -31,16 +31,16 @@ STATUS_LABELS = {
 }
 OnStatus = Callable[[dict], None]
 
-_claude: ClaudeLlm | None = None  # shared by all requests so that its circuit breaker works
+_gemini: GeminiLlm | None = None  # shared by all requests so that its circuit breaker works
 
 
 def _default_llm():
-    global _claude
-    if config.llm_provider() != "anthropic":
+    global _gemini
+    if config.llm_provider() != "gemini":
         return OfflinePlanner()
-    if _claude is None:
-        _claude = ClaudeLlm()
-    return _claude
+    if _gemini is None:
+        _gemini = GeminiLlm(config.gemini_api_key())
+    return _gemini
 
 
 def _new_turn(message: str, read_only_because: str | None = None) -> Turn:
@@ -169,6 +169,7 @@ async def _run_loop(llm, turn: Turn, on_status: OnStatus, stats: dict) -> str:
             block = {
                 "type": "tool_result",
                 "tool_use_id": tool_use["id"],
+                "name": name,
                 "content": json.dumps(outcome.get("result", outcome), ensure_ascii=False),
             }
             if "error" in outcome:
@@ -176,7 +177,7 @@ async def _run_loop(llm, turn: Turn, on_status: OnStatus, stats: dict) -> str:
             results.append(block)
         if turn.question:
             return turn.question
-        # The whole reply goes back unchanged, because the API needs its thinking blocks.
+        # The whole reply goes back unchanged, because the API needs its thinking steps.
         messages += [{"role": "assistant", "content": content}, {"role": "user", "content": results}]
     return ""  # out of calls: the answer is built from the results so far
 
@@ -236,8 +237,9 @@ def _respond(turn: Turn, answer: str, mode: str, request_id: str) -> dict:
 
 # What to tell the user when the model gave no usable reply. Anything not listed is an outage.
 MODEL_PROBLEMS = {
-    "LLM_REFUSAL": "The AI model declined this request",
-    "LLM_MAX_TOKENS": "The AI model did not finish its reply",
+    "LLM_FAILED": "The AI model could not answer this request",
+    "LLM_INCOMPLETE": "The AI model did not finish its reply",
+    "LLM_RATE_LIMITED": "The AI model has reached its usage limit",
 }
 
 
@@ -250,9 +252,7 @@ async def _answer_message(llm, message: str, request_id: str, on_status: OnStatu
             text = await _run_loop(llm, turn, on_status, stats)
     except Exception as error:
         logger.debug("Model problem", exc_info=error)
-        stats["llmError"] = (
-            str(error) or type(error).__name__
-        )  # for example "Model request failed: AuthenticationError"
+        stats["llmError"] = str(error) or type(error).__name__  # for example "Model request failed: RateLimitError"
         mode = "fallback"
         problem = MODEL_PROBLEMS.get(getattr(error, "code", None), "The AI model is unavailable")
         on_status({"stage": "fallback", "label": f"{problem}, using basic search"})

@@ -76,7 +76,7 @@ def create_app() -> FastAPI:
     @app.get("/api/health", tags=["Health"])
     async def health() -> dict:
         provider = config.llm_provider()
-        return {"status": "ok", "llm": provider, "model": config.llm_model() if provider == "anthropic" else None}
+        return {"status": "ok", "llm": provider, "model": config.llm_model() if provider == "gemini" else None}
 
     app.include_router(tasks.router)
     app.include_router(assistant.router)

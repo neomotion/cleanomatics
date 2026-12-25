@@ -12,7 +12,7 @@ from app.services import task_service
 @pytest.fixture(autouse=True)
 def clean_start(monkeypatch):
     """Every test starts with the sample tasks and no settings from the developer's machine."""
-    for name in ("ANTHROPIC_API_KEY", "LLM_MODEL", "FORCE_TOOL_FAILURE", "RELEVANCE_THRESHOLD", "CORS_ORIGIN"):
+    for name in ("GEMINI_API_KEY", "LLM_MODEL", "FORCE_TOOL_FAILURE", "RELEVANCE_THRESHOLD", "CORS_ORIGIN"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LLM_PROVIDER", "offline")
     task_service.reset_tasks()

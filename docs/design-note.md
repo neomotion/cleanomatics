@@ -56,7 +56,7 @@ Two more layers of state help. Within a turn, an identical write requested twice
 ## 5. The LLM or an external API takes 8 to 10 seconds, or fails
 
 - **Timeouts:** one limit per model call and one deadline for the whole turn, so slow steps cannot add up without limit.
-- **Retries:** at most one, only for errors that can pass quickly (429, 5xx, dropped connection), never for a 400 or 401. A timeout is not retried: the user has already waited the full limit.
+- **Retries:** at most one, only for errors that can pass quickly (5xx, dropped connection), never for a 400 or 401. A timeout is not retried, because the user has already waited the full limit. Nor is a rate limit (429), because it lasts longer than a user will wait.
 - **Backoff:** wait briefly before the retry. With many servers, add random jitter so they do not all retry at once.
 - **Circuit breaker:** after two timeouts or three other failures in a row, skip the model for 30 seconds and go straight to the fallback. The first two users still wait for one timeout each; everyone after them gets an immediate answer.
 - **Fallback:** quote the best policy passage or run a simple task read, and say the model is unavailable. Writes are refused and the user is sent to the normal form, because a rule-based guess is not good enough to change data.

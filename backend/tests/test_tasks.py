@@ -212,8 +212,8 @@ def test_delete_returns_the_task_then_404_and_never_reuses_the_id(client):
 def test_health_reports_the_assistant_mode_without_the_key(client, monkeypatch):
     monkeypatch.delenv("LLM_PROVIDER")
     assert client.get("/api/health").json() == {"status": "ok", "llm": "offline", "model": None}
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-value")
-    assert client.get("/api/health").json() == {"status": "ok", "llm": "anthropic", "model": "claude-opus-5-6"}
+    monkeypatch.setenv("GEMINI_API_KEY", "test-value")
+    assert client.get("/api/health").json() == {"status": "ok", "llm": "gemini", "model": "gemini-3.5-flash-lite"}
 
 
 def test_unknown_routes_and_methods_give_json_errors(client):

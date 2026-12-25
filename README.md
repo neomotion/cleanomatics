@@ -9,7 +9,7 @@ A task manager with a normal React UI and an AI assistant. The assistant answers
 | Frontend | React 19, Vite, plain CSS, self-hosted Geist font |
 | Backend | Python, FastAPI, Pydantic |
 | Data | In memory only, reset to 8 sample tasks on every restart |
-| LLM | Claude (`claude-opus-5-6`) through the official Anthropic Python SDK |
+| LLM | Gemini (`gemini-3.5-flash-lite`) through the official Google Gen AI Python SDK |
 
 ## Run it
 
@@ -40,7 +40,7 @@ Open http://localhost:5173. The API docs (Swagger UI) are at http://localhost:40
 
 ### Set the LLM key
 
-Create a key in the [Claude Console](https://platform.claude.com/), put it in `backend/.env` as `ANTHROPIC_API_KEY=...`, and restart the backend. `GET /api/health` shows which provider is active.
+Create a free key in [Google AI Studio](https://aistudio.google.com/apikey), put it in `backend/.env` as `GEMINI_API_KEY=...`, and restart the backend. `GET /api/health` shows which provider is active.
 
 **Without a key the app still runs**, using a small rule-based planner in place of the model. It is not an LLM: it understands common phrasings only, and the chat panel labels it "Offline mode". It exists so the app starts on a clean machine and the tests are repeatable.
 
@@ -50,9 +50,9 @@ Create a key in the [Claude Console](https://platform.claude.com/), put it in `b
 |---|---|---|
 | `PORT` | `4000` | API port |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed browser origins, comma-separated |
-| `ANTHROPIC_API_KEY` | empty | Claude key. Empty means offline mode |
-| `LLM_MODEL` | `claude-opus-5-6` | Claude model id |
-| `LLM_PROVIDER` | empty | Force `anthropic` or `offline` |
+| `GEMINI_API_KEY` | empty | Gemini key. Empty means offline mode |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | Gemini model id |
+| `LLM_PROVIDER` | empty | `offline` turns the model off even when a key is set |
 | `LLM_TIMEOUT_MS` | `10000` | Limit for one model call |
 | `ASSISTANT_DEADLINE_MS` | `25000` | Limit for the model work in one message |
 | `RELEVANCE_THRESHOLD` | `0.35` | Lowest score that counts as evidence |
@@ -67,7 +67,7 @@ Run these in `backend/`, with the virtual environment active:
 | Command | What it does |
 |---|---|
 | `python -m pytest` | Automated tests for the API, routing, threshold, guards and idempotency. No network needed |
-| `python -m scripts.evaluate` | Runs the 8 required cases through the HTTP API and prints pass or fail |
+| `python -m scripts.evaluate` | Runs the 8 required cases through the HTTP API and prints pass or fail. With a key it uses the live model and takes about 3 minutes, because it stays under the free limit |
 | `python -m scripts.evaluate --write` | Also regenerates `docs/sample-requests.md` |
 | `python -m scripts.calibrate_threshold` | Prints retrieval scores and the threshold table |
 
@@ -78,7 +78,7 @@ React UI ── src/api ──► routers/tasks ────────┐
                                               ├─► task_service ─► in-memory dict
 Chat panel ─ src/api ─► agent ─► tools ───────┘
                           ├─► retrieval over backend/kb/*.md
-                          └─► Claude, or the offline planner
+                          └─► Gemini, or the offline planner
 ```
 
 `task_service` is the only code that touches task data. The REST routes and the assistant tools both call it, and both validate with the same Pydantic models, so the two cannot drift apart. Full contract: [docs/architecture.md](docs/architecture.md).
@@ -147,7 +147,7 @@ A second cut-off drops any document scoring under 60% of the best one, so weak e
 
 ## Assumptions and trade-offs
 
-- **Not yet tested with the live model.** No API key was available during development. The Claude client was tested through the real SDK against a local fake server, and the sample responses come from offline mode, as that file says.
+- **The free Gemini tier is small.** It allowed 15 model calls a minute when I tested, and one message uses two or three. Past that, the assistant says the limit was reached, still answers policy questions and reads, and refuses writes. I chose Flash-Lite because the larger free models often took 10 to 50 seconds to reply. Google's pricing page says free-tier content is used to improve its products, so do not enter private data.
 - **Each chat message stands alone.** The request body in the brief has no conversation field, so replying "3" to "which task?" does not work. The assistant asks for the full request again.
 - **Streaming shows progress, not words.** The panel streams steps such as "Searching the task guides". The answer arrives whole because it must be checked before anyone sees it.
 - **One delete per message**, so each confirmation covers exactly one task.
