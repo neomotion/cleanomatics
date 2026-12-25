@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { handleChat } from '../src/assistant/agent.js';
-import { idsInMessage } from '../src/assistant/guards.js';
+import { idsInMessage, mayWrite } from '../src/assistant/guards.js';
 import { getTask, listTasks, resetTasks, updateTask } from '../src/services/taskService.js';
 
 process.env.NODE_ENV = 'test';
@@ -253,11 +253,136 @@ test('instructions inside a task description cannot cause a change', async () =>
   assert.match(response.answer, /nothing was changed/);
 });
 
+test('ordinary ways to ask for a change are accepted, also after reading task text', () => {
+  const cases = {
+    update_task: [
+      'Task 2 is resolved',
+      'Task 2 is closed now',
+      'Task 2 should be low priority',
+      'Alter task 2 so that it is due tomorrow',
+      'Fix the title of task 2',
+      'Get rid of the deadline on task 2',
+      'I just completed task 2',
+      'Look at task 2 and mark it done',
+      'Is task 2 still open? If so, close it',
+    ],
+    create_task: ['Set up a reminder task for the audit', 'We need a task for the audit', 'New task: audit', 'I want another task for the audit'],
+    delete_task: ['Task 2 is a duplicate', 'We no longer need task 2', 'Bin task 2', 'Discard the audit task'],
+  };
+  for (const [tool, messages] of Object.entries(cases)) {
+    for (const message of messages) {
+      assert.equal(mayWrite(tool, message, false), true, message);
+      assert.equal(mayWrite(tool, message, true), true, message);
+    }
+  }
+});
+
+test('questions and lookups never allow a write', () => {
+  for (const message of [
+    'Show task 3',
+    'task 3',
+    'Tell me about task 3',
+    'Which completed tasks mention login?',
+    'completed tasks',
+    'What is the start date of task 3?',
+    'When was task 3 changed?',
+    'Should task 3 be high priority?',
+    'Please summarise task 3',
+    'Is task 3 done?',
+  ]) {
+    for (const tool of ['create_task', 'update_task', 'delete_task']) assert.equal(mayWrite(tool, message, true), false, `${tool}: ${message}`);
+  }
+});
+
+const isoInDays = (days) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString('en-CA');
+};
+const asWords = (iso, options) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...options });
+const read = (id) => use(['get_task', { id }]);
+const guide = (query) => use(['search_knowledge_base', { query }]);
+
+test('correct model answers are shown unchanged', async () => {
+  const created = getTask(6).createdAt.slice(0, 10);
+  const due = getTask(6).dueDate;
+  const cases = [
+    ['Who made task 6?', [read(6)], `Task 6 was added by a user on ${created}.`],
+    ['Tell me about task 6', [read(6)], `Created: ${created}. Due: ${asWords(due)}.`],
+    ['Tell me about task 6', [read(6)], `Task 6 is due on ${asWords(due, { year: 'numeric' })}.`],
+    ['Is task 5 done?', [read(5)], 'Task 5 is already marked as completed.'],
+    ['Can task 6 wait?', [read(6)], 'Task 6 may wait. It is in progress.'],
+    ['How many low tasks?', [use(['list_tasks', { priority: 'low' }])], 'Low priority tasks: 2'],
+    ['What is late?', [use(['list_tasks', { dueBefore: isoInDays(0) }])], 'Task 3, 2 days late.'],
+    ['What is due before 9 May?', [use(['list_tasks', { dueBefore: '2027-05-09' }])], 'All of these are due by 2027-05-08.'],
+    ['What is due before 9 may?', [use(['list_tasks', { status: 'completed' }])], 'One completed task is due before 2027-05-09.'],
+    ['What is due by tomorrow?', [use(['list_tasks', { dueBefore: isoInDays(2) }])], `By tomorrow (${isoInDays(1)}): task 1, task 3 and task 8.`],
+    ['Can I undo it?', [guide('restore a deleted task')], 'No. After a task was deleted it cannot be recovered [deletion-policy].'],
+    ['How many priorities exist?', [guide('priority definitions')], 'Every task has 1 priority (priority-definitions).'],
+    ['What is the lunch policy?', [guide('deletion policy')], "I'm unable to verify that from the guides."],
+    ['Close task 5', [read(5)], 'Task 5 is already completed, so I changed nothing.'],
+  ];
+  for (const [message, steps, answer] of cases) {
+    resetTasks();
+    assert.equal((await chat(message, script(...steps, say(answer)))).answer, answer);
+  }
+});
+
+test('false statements about a task or a change are replaced', async () => {
+  const cases = [
+    ['Remove task 6', [read(6)], 'Task 6 was removed.'],
+    ['Finish task 6', [read(6)], "I've closed task 6."],
+    ['Finish task 6', [read(6)], 'Task 6 has been updated.'],
+    ['Show task 6', [read(6)], 'Task 6 has been deleted.'],
+    ['Show task 6', [read(6)], 'Task 6 is pending.'],
+    ['Show task 6', [read(6)], 'Task 6 is high priority.'],
+    ['Show task 6', [read(6)], 'Task 6 "Water the plants" is in progress.'],
+    ['Show task 6', [read(6)], `Task 6 is due ${asWords(getTask(6).dueDate)} 2039.`],
+    ['Finish task 6', [read(6)], 'Done! Anything else?'],
+  ];
+  for (const [message, steps, lie] of cases) {
+    const response = await chat(message, script(...steps, say(lie)));
+    assert.ok(response.answer.startsWith('Task 6: "Review the vendor contract"'), lie);
+  }
+});
+
+test('a plain-text greeting or question gets a safe reply, without the model\'s own words', async () => {
+  for (const [message, reply] of [
+    ['Good morning', 'Good morning! How can I help?'],
+    ['Change the task', 'Which one do you mean? Refunds take 30 days.'],
+    ['Remove a task', 'Please tell me which one.'],
+    ['the report', 'Do you want to see it or close it?'],
+  ]) {
+    const response = await chat(message, script(say(reply)));
+    assert.match(response.answer, /What would you like to do.*id/, message);
+    assert.equal(response.route, 'none');
+  }
+  assert.match((await chat('Is it raining?', script(say('Yes, 12 mm. Anything else?')))).answer, /can't verify/);
+});
+
+test('a question asked after a guide search is kept', async () => {
+  const question = 'What is the task about?';
+  const llm = script(guide('priority definitions'), use(['ask_user', { question }]));
+  assert.equal((await chat('Add a task and pick its priority', llm)).answer, question);
+});
+
+test('a corrected call clears the earlier error, a second failed call in the same reply does not', async () => {
+  const long = ['create_task', { title: 'x'.repeat(121), description: 'x' }];
+  const fine = ['create_task', { title: 'Audit', description: 'x' }];
+  assert.equal((await chat('Add a task', script(use(long), use(fine), say('Created task 9 "Audit".')))).answer, 'Created task 9 "Audit".');
+  resetTasks();
+  const both = await chat('Add two tasks', script(use(long, fine), say('Created task 9 "Audit".')));
+  assert.match(both.answer, /Created task 9/);
+  assert.match(both.answer, /could not create the task/);
+});
+
 test('task ids are read from the message, dates and counts are not', () => {
   assert.deepEqual(idsInMessage('set task 4 to high, due 2027-01-10'), [4]);
   assert.deepEqual(idsInMessage('compare tasks 3, 4 and 5'), [3, 4, 5]);
   assert.deepEqual(idsInMessage('delete #12'), [12]);
-  for (const text of ['Complete the 2 login tasks', 'update 2 login tasks', 'task 2027-01-10', 'task 3.5']) {
+  assert.deepEqual(idsInMessage('delete task seven'), [7]);
+  assert.deepEqual(idsInMessage('Task 3, 2 days late'), [3]);
+  for (const text of ['Complete the 2 login tasks', 'update 2 login tasks', 'task 2027-01-10', 'task 3.5', 'High priority tasks: 4']) {
     assert.deepEqual(idsInMessage(text), [], text);
   }
 });

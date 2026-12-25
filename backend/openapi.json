@@ -325,6 +325,9 @@
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
           },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedCharset"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -471,6 +474,9 @@
           },
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedCharset"
           },
           "500": {
             "$ref": "#/components/responses/ServerError"
@@ -722,6 +728,9 @@
           "413": {
             "$ref": "#/components/responses/PayloadTooLarge"
           },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedCharset"
+          },
           "500": {
             "$ref": "#/components/responses/ServerError"
           }
@@ -882,6 +891,16 @@
                   }
                 }
               }
+            }
+          }
+        }
+      },
+      "UnsupportedCharset": {
+        "description": "The body uses a character set the server cannot read",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
             }
           }
         }

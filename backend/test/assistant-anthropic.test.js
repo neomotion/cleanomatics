@@ -38,7 +38,7 @@ before(async () => {
     requests.push({ url: req.url, body: JSON.parse(raw) });
     const reply = replies.length > 1 ? replies.shift() : replies[0];
     if (reply === 'hang') return;
-    res.writeHead(reply.status, { 'content-type': 'application/json', 'retry-after-ms': '1' });
+    res.writeHead(reply.status, { 'content-type': 'application/json', ...reply.headers });
     res.end(JSON.stringify(reply.body));
   }).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
@@ -117,7 +117,38 @@ test('tool calls in a reply that stopped early are never run', async () => {
 
 test('a slow reply times out', async () => {
   replies = ['hang'];
-  await assert.rejects(ask(client({ timeout: 50, maxRetries: 0 })), { code: 'LLM_REQUEST_FAILED' });
+  await assert.rejects(ask(client({ timeout: 50 })), { code: 'LLM_REQUEST_FAILED' });
+});
+
+test('a timeout is not retried, and two timeouts open the circuit', async () => {
+  const llm = client({ timeout: 50 });
+  replies = ['hang'];
+  await assert.rejects(ask(llm), { code: 'LLM_REQUEST_FAILED' });
+  assert.equal(requests.length, 1);
+  await assert.rejects(ask(llm), { code: 'LLM_REQUEST_FAILED' });
+  await assert.rejects(ask(llm), { code: 'CIRCUIT_OPEN' });
+  assert.equal(requests.length, 2);
+});
+
+test('a long retry-after is not waited for, and a rejected key is not retried', async () => {
+  const startedAt = Date.now();
+  replies = [{ ...failure(429), headers: { 'retry-after': '20' } }, text('hello')];
+  assert.equal((await ask(client())).content[0].text, 'hello');
+  assert.ok(Date.now() - startedAt < 3000);
+
+  requests = [];
+  replies = [failure(401)];
+  await assert.rejects(ask(client()), { code: 'LLM_REQUEST_FAILED' });
+  assert.equal(requests.length, 1);
+});
+
+test('a refusal is not described as an outage', async () => {
+  replies = [message([], 'refusal')];
+  for (const question of ['What is the default priority?', 'Create a task to call the bank']) {
+    const response = await handleChat({ message: question, llm: client(), requestId: 'r' });
+    assert.match(response.answer, /declined this request/);
+    assert.doesNotMatch(response.answer, /unavailable/);
+  }
 });
 
 test('the turn deadline cancels a slow request', async () => {
@@ -132,11 +163,11 @@ test('the turn deadline cancels a slow request', async () => {
 });
 
 test('the circuit opens after 3 failed calls, then a trial call closes it again', async (t) => {
-  const llm = client({ maxRetries: 0 });
+  const llm = client();
   replies = [failure(500)];
   for (let i = 0; i < 3; i += 1) await assert.rejects(ask(llm), { code: 'LLM_REQUEST_FAILED' });
   await assert.rejects(ask(llm), { code: 'CIRCUIT_OPEN' });
-  assert.equal(requests.length, 3, 'no request while open');
+  assert.equal(requests.length, 6, 'each call was retried once, and no request was sent while open');
 
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 30_001 });
   replies = [text('back')];

@@ -1,7 +1,7 @@
 import { config } from '../config.js';
 import { createAnthropicLlm } from './llm/anthropic.js';
 import { offlinePlanner } from './llm/offline.js';
-import { asksFor, idsInMessage, lookupUsesOnlyUserWords } from './guards.js';
+import { asksForChange, idsInMessage, looksLikeRead, mayWrite, userFilters } from './guards.js';
 import { CANNOT_VERIFY, findGroundingProblem, openFailures, renderAnswer } from './grounding.js';
 import { addPendingDelete, describe, findPending, removePending } from './pendingActions.js';
 import { SYSTEM_PROMPT, buildUserTurn, today } from './prompt.js';
@@ -27,9 +27,10 @@ function defaultLlm() {
 const fail = (code, message) => ({ error: { code, message } });
 
 /** Everything that happened while answering one message. */
-const newTurn = (message, { readOnly = false } = {}) => ({
+const newTurn = (message, { readOnlyBecause = null } = {}) => ({
   message,
-  readOnly,
+  readOnlyBecause,
+  step: 0, // which model call we are in
   toolCalls: [],
   evidence: [],
   retrieval: null,
@@ -56,13 +57,14 @@ function searchGuides(turn, { query }) {
 
 /** The reasons a write is refused before it reaches the task service, or null when it may run. */
 function refuseWrite(turn, name, { id }) {
-  if (turn.readOnly) {
-    return fail('WRITE_UNAVAILABLE', 'The AI model is unavailable, so I am not changing any tasks. Nothing was changed. Please use the task form.');
+  if (turn.readOnlyBecause) {
+    return fail('WRITE_UNAVAILABLE', `${turn.readOnlyBecause}, so I am not changing any tasks. Nothing was changed. Please use the task form.`);
   }
-  if (!asksFor(name, turn.message)) {
+  const sawTaskText = turn.toolCalls.some((call) => ['list_tasks', 'get_task'].includes(call.name) && call.result);
+  if (!mayWrite(name, turn.message, sawTaskText)) {
     return fail('WRITE_NOT_REQUESTED', 'Your message did not clearly ask for this, so nothing was changed.');
   }
-  if (name === 'create_task' || turn.allowedIds.has(id)) return null;
+  if (name === 'create_task' || turn.allowedIds.has(Number(id))) return null;
   if (turn.candidates.length > 1) {
     const names = turn.candidates.slice(0, 10).map((task) => `task ${task.id} "${task.title}"`);
     return fail('AMBIGUOUS_REFERENCE', `More than one task could match: ${names.join(', ')}. Tell me the id of the one you mean.`);
@@ -95,13 +97,14 @@ function runTaskTool(turn, name, args) {
     // A write that broke is remembered too: its outcome is unknown, so it must not run again. Bad input may be corrected.
     if (isWrite && outcome.error?.code !== 'VALIDATION_ERROR') turn.writeResults.set(key, outcome);
   }
-  turn.toolCalls.push({ name, arguments: args, ...outcome });
+  turn.toolCalls.push({ name, arguments: args, step: turn.step, ...outcome });
 
   if (name === 'create_task' && outcome.result) turn.allowedIds.add(outcome.result.id);
   if (name === 'list_tasks' && outcome.result) {
-    const { tasks, total } = outcome.result;
-    if (total > 1) turn.candidates = tasks;
-    else if (total === 1 && lookupUsesOnlyUserWords(args, turn.message)) turn.allowedIds.add(tasks[0].id);
+    if (outcome.result.total > 1) turn.candidates = outcome.result.tasks;
+    // The match counts only if the user's own words are enough to find it.
+    const { tasks, total } = runTool('list_tasks', userFilters(args, turn.message)).result ?? {};
+    if (total === 1) turn.allowedIds.add(tasks[0].id);
   }
   return outcome;
 }
@@ -134,6 +137,7 @@ async function runLoop({ llm, turn, signal, onStatus, stats }) {
   const messages = [buildUserTurn(turn.message)];
   for (let call = 0; call < MAX_LLM_CALLS; call += 1) {
     onStatus({ stage: 'thinking', label: 'Thinking' });
+    turn.step = call;
     if (llm.mode === 'llm') stats.llmCalls += 1; // the offline planner is not a model
     const { content } = await withDeadline(llm.next({ system: SYSTEM_PROMPT, messages, tools: toolDefinitions, signal }), signal);
     const toolUses = content.filter((block) => block.type === 'tool_use');
@@ -159,9 +163,19 @@ async function runLoop({ llm, turn, signal, onStatus, stats }) {
 
 // ---------- the answer ----------
 
+const ASK_WHAT_TO_DO = 'What would you like to do with your tasks? To change one, give its id and what to change.';
+
+/** The model asked something in plain text, or the message needs a question back. Its own words have no source. */
+function needsClarification(message, text) {
+  const onlyAQuestion = /^[^.!?]+\?$/.test(text);
+  const isGreeting = /^\W*(?:hello|hi|hey|thanks|thank you|good (?:morning|afternoon|evening))\b/i.test(message);
+  return onlyAQuestion || (!looksLikeRead(message) && (isGreeting || asksForChange(message) || text.endsWith('?')));
+}
+
 function chooseAnswer(turn, text) {
   if (!turn.toolCalls.length && !turn.evidence.length && !turn.question) {
-    return { answer: CANNOT_VERIFY, groundingCheck: 'no_evidence' };
+    const answer = needsClarification(turn.message, text) ? ASK_WHAT_TO_DO : CANNOT_VERIFY;
+    return { answer, groundingCheck: 'no_evidence' };
   }
   if (turn.needsConfirmation || openFailures(turn).length) {
     return { answer: renderAnswer(turn), groundingCheck: 'rendered' };
@@ -170,7 +184,7 @@ function chooseAnswer(turn, text) {
   const problem = findGroundingProblem(turn, text, today());
   if (!problem) return { answer: text, groundingCheck: 'passed' };
   const rendered = renderAnswer(turn);
-  return { answer: rendered || 'Which task do you mean? Please give its id and what you want to do.', groundingCheck: problem };
+  return { answer: rendered || ASK_WHAT_TO_DO, groundingCheck: problem };
 }
 
 function routeOf(turn) {
@@ -185,13 +199,19 @@ const respond = (turn, answer, mode, requestId) => ({
   answer,
   route: routeOf(turn),
   evidence: turn.evidence.map(({ docId, title, score, snippet }) => ({ docId, title, score, snippet })),
-  toolCalls: turn.toolCalls,
+  toolCalls: turn.toolCalls.map(({ step, ...call }) => call),
   needsConfirmation: turn.needsConfirmation,
   tasksChanged: turn.toolCalls.some((call) => WRITE_TOOLS.has(call.name) && call.result && call.result.deleted !== false),
   retrieval: turn.retrieval,
   mode,
   requestId,
 });
+
+// What to tell the user when the model gave no usable reply. Anything not listed is an outage.
+const MODEL_PROBLEMS = {
+  LLM_REFUSAL: 'The AI model declined this request',
+  LLM_MAX_TOKENS: 'The AI model did not finish its reply',
+};
 
 async function answerMessage({ llm, message, requestId, onStatus, stats }) {
   const deadline = new AbortController();
@@ -205,13 +225,14 @@ async function answerMessage({ llm, message, requestId, onStatus, stats }) {
   } catch (error) {
     stats.llmError = error.message; // for example "Model request failed: AuthenticationError" for a wrong key
     mode = 'fallback';
-    onStatus({ stage: 'fallback', label: 'The AI model is unavailable, using basic search' });
+    const problem = MODEL_PROBLEMS[error.code] ?? 'The AI model is unavailable';
+    onStatus({ stage: 'fallback', label: `${problem}, using basic search` });
     if (turn.toolCalls.some((call) => WRITE_TOOLS.has(call.name))) {
       // Something may already have changed, so report it and do not plan again.
       notice = 'The AI model stopped before it finished. This is what was done:\n\n';
     } else {
-      notice = 'The AI model is unavailable, so I used basic search.\n\n';
-      turn = newTurn(message, { readOnly: true });
+      notice = `${problem}, so I used basic search.\n\n`;
+      turn = newTurn(message, { readOnlyBecause: problem });
       text = await runLoop({ llm: offlinePlanner, turn, signal: new AbortController().signal, onStatus, stats });
     }
   } finally {

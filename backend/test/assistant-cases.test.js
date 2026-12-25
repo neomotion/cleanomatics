@@ -218,6 +218,39 @@ test('offline phrasings: reads', async () => {
   assert.equal((await chat('Show my high priority tasks and explain what high priority means')).route, 'both');
 });
 
+test('offline lists: the filters match the words', async () => {
+  const open = ['pending', 'in_progress'];
+  const cases = [
+    ['anything late?', open.map((status) => ({ status, dueBefore: isoInDays(0) }))],
+    ['list my medium-priority todos', [{ priority: 'medium' }]],
+    ['which tasks are high or low priority?', [{ priority: 'high' }, { priority: 'low' }]],
+    ['tasks without the finished ones', open.map((status) => ({ status }))],
+    ['how many completed tasks do I have?', [{ status: 'completed' }]],
+    ['find tasks mentioning payment gateway', [{ q: 'payment gateway' }]],
+    ['pending tasks due by tomorrow', [{ status: 'pending', dueBefore: isoInDays(2) }]],
+  ];
+  for (const [message, expected] of cases) {
+    const response = await chat(message);
+    assert.deepEqual(response.toolCalls.map((call) => call.arguments), expected, message);
+  }
+});
+
+test('offline lists: words that are not understood are reported, never answered with "no tasks"', async () => {
+  for (const message of [
+    'list the tasks created by a user',
+    'show tasks Priya is responsible for',
+    'show tasks due later than 2026-12-30',
+    'which tasks have no due date?',
+    'show purple tasks',
+    'list tasks sorted by age',
+    'show tasks due in March',
+  ]) {
+    const { answer } = await chat(message);
+    assert.match(answer, /did not understand|only list tasks due before|If that was not a search word/, message);
+    assert.doesNotMatch(answer, /No tasks found/, message);
+  }
+});
+
 test('offline phrasings: writes change exactly the requested fields', async () => {
   const cases = [
     ['mark task 2 as completed', 2, { status: 'completed' }],
@@ -230,6 +263,11 @@ test('offline phrasings: writes change exactly the requested fields', async () =
     ['set task 2 due date to 2027-01-10', 2, { dueDate: '2027-01-10' }],
     ['rename task 3 to Send client report', 3, { title: 'Send client report' }],
     ['reopen task 5', 5, { status: 'pending' }],
+    ['Could you please close #3?', 3, { status: 'completed' }],
+    ['raise 4 to medium', 4, { priority: 'medium' }],
+    ["clear task 6's due date", 6, { dueDate: null }],
+    ['change the description of task 4 to "New screenshots and a priority list"', 4, { description: 'New screenshots and a priority list' }],
+    ['begin the onboarding guide task', 4, { status: 'in_progress' }],
   ];
   for (const [message, id, expected] of cases) {
     resetTasks();
@@ -264,12 +302,46 @@ test('offline: unclear writes ask or fail, and change nothing', async () => {
     'What happens when I delete a task?',
     'yes',
     'hello',
+    // Only part of these fits a command. Acting on that part would be wrong.
+    'Finish the onboarding task and open task 2',
+    'Remove the onboarding task then set task 2 to low',
+    'Task 4: users on medium plans see an error',
+    'complete medium priority tasks',
+    'start every pending task',
+    'close task 2 unless Sam objects',
+    'set task 2 to low when the tests pass',
+    'complete task 2 before Friday',
+    'rename task 2 to Smoke tests and set the status to completed',
+    'set the description of task 2 to "smoke tests", then close it',
+    'mark task 2 as done? not sure yet',
+    'please do not finish task 2',
+    'show task 2 and delete it',
+    'set task 2 to low and task 4 to high',
+    'delete task #0',
+    'create a task to order chairs and close task 2',
+    'create a task to order chairs high priority',
   ]) {
     const response = await chat(message);
     assert.equal(snapshot(), original, message);
     assert.equal(response.tasksChanged, false, message);
     assert.equal(response.needsConfirmation, null, message);
     assert.ok(response.answer, message);
+  }
+});
+
+test('offline create: words inside the title are kept, details are read from the end', async () => {
+  const cases = [
+    ['Create a task to triage high priority tickets', { title: 'Triage high priority tickets', priority: 'medium' }],
+    ['add a task to document the completed migration', { title: 'Document the completed migration', status: 'pending' }],
+    ['new task: compare due dates in both calendars, low priority', { title: 'Compare due dates in both calendars', priority: 'low' }],
+    ['Create a task to archive logs due 2027-03-01 with high priority', { title: 'Archive logs', priority: 'high', dueDate: '2027-03-01' }],
+    ['I need a task to order chairs', { title: 'Order chairs' }],
+    ['Set up a task called "Order chairs and desks"', { title: 'Order chairs and desks' }],
+  ];
+  for (const [message, expected] of cases) {
+    const { toolCalls } = await chat(message);
+    const { result } = toolCalls.find((call) => call.name === 'create_task') ?? {};
+    for (const [field, value] of Object.entries(expected)) assert.equal(result?.[field], value, message);
   }
 });
 

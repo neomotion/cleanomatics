@@ -8,6 +8,6 @@ The title is the name of the task. A good title says what will be done, so that 
 - Name the thing being changed: "Fix login redirect on mobile" is better than "Login issue".
 - Keep it short. Aim for under 60 characters. The maximum length is 120 characters.
 - Describe one piece of work. If the title needs the word "and", consider two tasks.
-- Leave out the priority, status and due date, because they have their own fields.
+- Do not repeat the priority, status or due date, because they have their own fields.
 
 Bad titles: "Bug", "Urgent!!!", "Stuff for Monday". Good titles: "Add export button to reports", "Review signup email text".

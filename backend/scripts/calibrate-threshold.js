@@ -54,6 +54,7 @@ export const CALIBRATION = [
   // The rest share words with the documents on purpose.
   ['What is our refund policy?', null],
   ['What is the vacation policy?', null],
+  ['What is the leave policy?', null],
   ['What is our password reset policy?', null],
   ['What is the travel expense deadline?', null],
   ['How do I delete my bank account?', null],

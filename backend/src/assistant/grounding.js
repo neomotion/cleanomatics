@@ -1,75 +1,114 @@
 import { WRITE_TOOLS } from './tools.js';
-import { idsInMessage } from './guards.js';
+import { addDays, datesIn } from './dates.js';
+import { asksForChange, digitsForWords, idsInMessage } from './guards.js';
 
 export const CANNOT_VERIFY =
   "I can't verify that. I can only answer from the task guides and your task list, and neither of them covers it.";
 
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const CLAIMS_CHANGE =
-  /\b(?:I|I've|I have|has been|have been|was|were|is now|successfully)\s+(?:(?:now|just|also|successfully|been)\s+)*(created|added|updated|changed|marked|set|moved|deleted|removed)\b|^\s*(created|added|updated|deleted|removed|done)\b|\b(is now (?:completed|done|pending|in progress|high|medium|low))\b/gim;
+const CHANGED = '(created|added|updated|changed|marked|set|moved|renamed|closed|completed|reopened|deleted|removed)';
+const ADVERBS = String.raw`(?:(?:now|just|also|successfully)\s+)*`;
+// "I have updated task 3", or a sentence that starts with "Updated ..." or "Done".
+const SAYS_IT_CHANGED = new RegExp(
+  String.raw`\b(?:I|we)(?:['’]ve|\s+have)?\s+${ADVERBS}${CHANGED}\b(?!\s+(?:nothing|no)\b)|^\W*(created|added|updated|deleted|removed|renamed|marked|done)\b(?!:|\s+(?:by|on|at)\b)`,
+  'i',
+);
+// "Task 3 was updated" can also be history or a rule from a guide, so it counts only after a request for a change.
+const SAYS_IT_WAS_CHANGED = new RegExp(String.raw`\b(?:has been|have been|was|were)\s+${ADVERBS}${CHANGED}\b`, 'i');
+const STATED_STATUS = /\b(?:is|marked(?: as)?)\s+(?:(?:now|already|still|currently)\s+)*(?:marked\s+(?:as\s+)?)?(completed|pending|in progress)\b/i;
+const STATED_PRIORITY = /\bis\s+(?:(?:now|already|still|currently)\s+)*(high|medium|low) priority\b/i;
 
 const succeeded = (turn, names) => turn.toolCalls.filter((call) => call.result && names.includes(call.name));
 const writesDone = (turn) => succeeded(turn, ['create_task', 'update_task']);
 const target = ({ arguments: args }) => args.id ?? args.title;
 
-/** Failed calls that no later call made good. */
+/** Failed calls that no later call made good. A corrected call may differ, but only if the model saw the error first. */
 export function openFailures(turn) {
+  const corrected = (failed, later) =>
+    target(later) === target(failed) ||
+    (later.step > failed.step && ['MISSING_ID', 'VALIDATION_ERROR'].includes(failed.error.code));
   return turn.toolCalls.filter(
     (call, index) =>
       call.error &&
-      !turn.toolCalls
-        .slice(index + 1)
-        .some(
-          (later) =>
-            later.name === call.name && !later.error && (target(later) === target(call) || call.error.code === 'MISSING_ID'),
-        ),
+      !turn.toolCalls.slice(index + 1).some((later) => later.name === call.name && !later.error && corrected(call, later)),
   );
 }
 
-function datesIn(text) {
-  const iso = text.match(/\b\d{4}-\d{2}-\d{2}\b/g) ?? [];
-  const month = `(${MONTHS.join('|')})[a-z]*`;
-  const named = [
-    ...[...text.matchAll(new RegExp(`\\b${month}\\.? (\\d{1,2})\\b`, 'gi'))].map((m) => [m[1], m[2]]),
-    ...[...text.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)? ${month}\\b`, 'gi'))].map((m) => [m[2], m[1]]),
-  ].map(([name, day]) => {
-    const number = MONTHS.indexOf(name.slice(0, 3).toLowerCase()) + 1;
-    return `-${String(number).padStart(2, '0')}-${day.padStart(2, '0')}`;
+/** Dates the answer may mention: from the results, the guides, the user, the model's own filters, and around today. */
+function hasUnknownDate(turn, answer, today, sources) {
+  const limits = turn.toolCalls.flatMap((call) => datesIn(String(call.arguments.dueBefore)));
+  const known = new Set([
+    ...datesIn(sources, { anyCase: true }),
+    ...[-1, 0, 1].map((days) => addDays(today, days)),
+    ...limits.flatMap((date) => (Number.isNaN(Date.parse(date)) ? [] : [date, addDays(date, -1)])),
+  ]);
+  const thisYear = Number(today.slice(0, 4));
+  return datesIn(answer).some((date) => {
+    if (date.startsWith('-')) return ![...known].some((item) => item.endsWith(date));
+    const userGaveNoYear = known.has(date.slice(4)) && [thisYear, thisYear + 1].includes(Number(date.slice(0, 4)));
+    return !known.has(date) && !userGaveNoYear;
   });
-  return [...iso, ...named];
+}
+
+/** A sentence about one task must agree with that task's real title, status and priority. */
+function contradictsTask(sentence, tasks) {
+  const ids = idsInMessage(sentence);
+  const seen = tasks.filter((task) => task.id === ids[0]);
+  if (ids.length !== 1 || !seen.length) return false;
+  const task = seen.at(-1);
+  const title = sentence.match(/\btask\s+#?\d+[\s:(-]*["“]([^"”]+)["”]/i)?.[1];
+  const status = sentence.match(STATED_STATUS)?.[1].toLowerCase().replace(' ', '_');
+  const priority = sentence.match(STATED_PRIORITY)?.[1].toLowerCase();
+  return (
+    (title && !seen.some((item) => item.title.toLowerCase().includes(title.toLowerCase().replace(/[.,]$/, '')))) ||
+    (status && status !== task.status) ||
+    (priority && priority !== task.priority)
+  );
+}
+
+function claimsFalseChange(turn, sentence, writes) {
+  const passive = sentence.match(SAYS_IT_WAS_CHANGED);
+  const aboutThisTurn = asksForChange(turn.message) && !/\[[a-z-]+\]/.test(sentence);
+  const aboutATask = idsInMessage(sentence).length > 0;
+  const active = sentence.match(SAYS_IT_CHANGED);
+  const verb = (active?.[1] ?? active?.[2] ?? passive?.[1])?.toLowerCase();
+  if (!verb || /\b(?:nothing|none|no \w+)\s+(?:has been|have been|was|were)\b/i.test(sentence)) return false;
+  const isDelete = /delet|remov/.test(verb);
+  if (!active && !aboutThisTurn && !(isDelete && aboutATask)) return false;
+  if (isDelete) return true; // nothing is ever deleted while the model is running
+  return !writes.some((call) => call.name === 'create_task' || !/creat|add/.test(verb));
 }
 
 /** Returns why the model's answer cannot be trusted, or null when every checkable fact has a source. */
-export function findGroundingProblem(turn, answer, today) {
-  const results = turn.toolCalls.filter((call) => call.result).map((call) => call.result);
-  const tasks = results.flatMap((result) => result.tasks ?? [result]);
+export function findGroundingProblem(turn, text, today) {
+  // An example in a question ('for example "set task 4 to high"') is not a fact.
+  const answer = turn.question ? text.replace(/\b(?:for example|e\.g\.|such as|like),?\s*["“][^"”]*["”]/gi, '') : text;
+  const tasks = turn.toolCalls.flatMap(({ result }) => (result ? (result.tasks ?? [result.task ?? result]) : []));
   const sources = [turn.message, today, JSON.stringify(tasks), ...turn.evidence.map((item) => item.text)].join('\n');
 
+  const mentioned = idsInMessage(answer);
   const knownIds = new Set([...tasks.map((task) => task.id), ...idsInMessage(turn.message)]);
-  if (idsInMessage(answer).some((id) => !knownIds.has(id))) return 'unknown_task_id';
-  if (datesIn(answer).some((date) => !sources.includes(date))) return 'unknown_date';
+  if (mentioned.some((id) => !knownIds.has(id))) return 'unknown_task_id';
+  if (hasUnknownDate(turn, answer, today, sources)) return 'unknown_date';
 
-  const cited = [...answer.matchAll(/\[([a-z][a-z0-9-]+)\]/g)].map((match) => match[1]);
   const knownDocs = turn.evidence.map((item) => item.docId);
+  const cited = [...answer.matchAll(/\[([a-z0-9, -]+)\]/g)].flatMap((match) => match[1].split(/,\s*/)).filter((id) => id.includes('-'));
   if (cited.some((docId) => !knownDocs.includes(docId))) return 'unknown_document';
 
   const writes = writesDone(turn);
-  const claims = answer.replace(/\b(?:nothing|none|no \w+)\s+(?:has been|have been|was|were)\s+\w+/gi, '');
-  for (const match of claims.matchAll(CLAIMS_CHANGE)) {
-    const verb = (match[1] ?? match[2] ?? match[3]).toLowerCase();
-    // A deletion never happens inside a model turn, so that claim is always false here.
-    const possible = /delet|remov/.test(verb) ? [] : /creat|add/.test(verb) ? ['create_task'] : ['create_task', 'update_task'];
-    if (!writes.some((call) => possible.includes(call.name))) return 'claimed_change_not_made';
-  }
-  const mentioned = idsInMessage(answer);
-  if (writes.some((call) => !mentioned.includes(call.result.id))) return 'change_not_reported';
+  const sentences = answer.split(/(?<=[.!?])\s+|\n/);
+  if (sentences.some((sentence) => contradictsTask(sentence, tasks))) return 'contradicts_task';
+  if (sentences.some((sentence) => claimsFalseChange(turn, sentence, writes))) return 'claimed_change_not_made';
+  if (writes.some(({ result }) => !mentioned.includes(result.id) && !answer.includes(result.title))) return 'change_not_reported';
 
   if (!turn.toolCalls.length) {
-    if (turn.evidence.length && !cited.length && !/can(?:'|’|no)t verify/i.test(answer)) return 'no_citation';
+    const namesGuide = knownDocs.some((docId) => answer.includes(docId));
+    const declines = /\b(?:can(?:'|’|no)t|unable to|not able to) (?:verify|confirm)\b/i.test(answer);
+    if (knownDocs.length && !turn.question && !namesGuide && !declines) return 'no_citation';
     // Only guide text is available here at most, so any other number ("within 24 hours") is made up.
-    const numbers = answer.replace(/^\s*\d+[.)]\s/gm, '').match(/\d+/g) ?? [];
-    const known = new Set(sources.match(/\d+/g));
-    if (numbers.some((number) => !known.has(number))) return 'unknown_number';
+    const numbers = answer.replace(/(^|\s)\d+[.)]\s/g, ' ').match(/\d+/g) ?? [];
+    const known = new Set([...(sources.match(/\d+/g) ?? []), ...digitsForWords(sources)]);
+    const fromDates = datesIn(answer).join(' ');
+    if (numbers.some((number) => !known.has(number) && !fromDates.includes(number))) return 'unknown_number';
   }
   return null;
 }
@@ -122,7 +161,8 @@ export function renderAnswer(turn) {
     const lists = succeeded(turn, ['list_tasks']);
     if (lists.length) parts.push(renderLists(lists));
     for (const { result: task } of succeeded(turn, ['get_task'])) {
-      parts.push(`Task ${task.id}: "${task.title}" (${facts(task)}).\n${task.description}`);
+      const created = `Created ${task.createdAt.slice(0, 10)} by ${task.createdBy === 'assistant' ? 'the assistant' : 'a user'}.`;
+      parts.push(`Task ${task.id}: "${task.title}" (${facts(task)}).\n${task.description}\n${created}`);
     }
   }
 
