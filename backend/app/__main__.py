@@ -26,5 +26,6 @@ if __name__ == "__main__":
         host="localhost",
         port=config.port(),
         reload="--reload" in sys.argv,
+        reload_dirs=["app"] if "--reload" in sys.argv else None,
         log_level="warning",
     )
