@@ -1,10 +1,13 @@
 .assistant {
+  /* Always the dark palette: every light-dark() colour inside the panel follows this. */
+  color-scheme: dark;
+  color: var(--text);
   position: fixed;
   inset: 0;
   z-index: 2;
   display: none;
   flex-direction: column;
-  background: var(--surface);
+  background: #111312;
 }
 
 .assistant-open {
@@ -14,15 +17,17 @@
 @media (min-width: 1080px) {
   .app {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-columns: minmax(0, 1fr) 432px;
   }
 
   .assistant {
     position: sticky;
-    inset: 0 auto auto;
+    inset: 12px auto auto;
     display: flex;
-    height: 100dvh;
-    border-left: 1px solid var(--line);
+    height: calc(100dvh - 24px);
+    margin: 12px 12px 12px 0;
+    border: 1px solid light-dark(#111312, #2a2e2c);
+    border-radius: 24px;
   }
 
   .assistant-close,
@@ -35,9 +40,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 65px;
-  padding: var(--space-3) var(--space-5);
-  border-bottom: 1px solid var(--line);
+  min-height: 68px;
+  padding: var(--space-3) var(--space-5) 0;
 }
 
 .assistant-log {
@@ -55,7 +59,17 @@
 
 .assistant-intro {
   display: grid;
-  gap: var(--space-3);
+  align-content: end;
+  gap: 10px;
+  min-height: 100%;
+}
+
+.assistant-intro h3 {
+  max-width: 12ch;
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
 }
 
 .assistant-intro p {
@@ -64,16 +78,17 @@
 }
 
 .suggestion {
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
+  padding: 11px var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: transparent;
   text-align: left;
   cursor: pointer;
 }
 
 .suggestion:hover {
   border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* Conversation */
@@ -89,9 +104,10 @@
 .user-message {
   justify-self: end;
   max-width: 85%;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-large) var(--radius-large) 2px var(--radius-large);
-  background: var(--accent-soft);
+  padding: 9px var(--space-4);
+  border-radius: 20px 20px 6px 20px;
+  background: var(--primary);
+  color: var(--on-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -133,7 +149,8 @@
   width: 100%;
   padding: var(--space-4);
   border: 1px solid var(--danger);
-  border-radius: var(--radius);
+  border-radius: var(--radius-large);
+  background: var(--surface-raised);
   overflow-wrap: anywhere;
 }
 
@@ -165,7 +182,6 @@
 
 .chip {
   min-width: 0;
-  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface-raised);
   font-size: 13px;
@@ -233,7 +249,7 @@
   overflow: auto;
   border-radius: 6px;
   background: var(--surface);
-  font: 12px/1.5 ui-monospace, Consolas, monospace;
+  font: 13px/1.5 ui-monospace, Consolas, monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -242,8 +258,7 @@
 .composer {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  border-top: 1px solid var(--line);
+  padding: var(--space-2) var(--space-4) var(--space-4);
 }
 
 .composer-box {
@@ -252,7 +267,12 @@
   gap: var(--space-2);
   padding: var(--space-2);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-large);
+  border-radius: 24px;
+  background: var(--surface-raised);
+}
+
+.composer .hint {
+  padding-inline: var(--space-2);
 }
 
 .composer-box:focus-within {
@@ -279,8 +299,8 @@
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
   cursor: pointer;
 }

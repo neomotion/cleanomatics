@@ -17,35 +17,37 @@ export default function TaskCard({ task, onAction }) {
           <span className="task-id">#{task.id}</span> {task.title}
         </h3>
         <p className="task-description">{task.description}</p>
-        <div className="badges">
-          <TaskBadges task={task} />
-        </div>
       </div>
-      <dl className="task-dates">
-        <div>
-          <dt>Due</dt>
-          <dd>
-            <DueDate task={task} />
-          </dd>
-        </div>
-        <div>
-          <dt>Created</dt>
-          <dd>{formatDate(task.createdAt)}</dd>
-        </div>
-      </dl>
       <div className="task-actions">
         {ACTIONS.map(({ type, label, icon }) => (
           <button
             key={type}
             type="button"
-            className={`button button-quiet ${type === 'delete' ? 'button-quiet-danger' : ''}`}
+            className={`icon-button action-button action-${type}`}
+            title={label}
             aria-label={`${label} ${task.title}`}
             onClick={() => onAction(type, task)}
           >
-            <Icon name={icon} size={16} />
-            {label}
+            <Icon name={icon} />
           </button>
         ))}
+      </div>
+      <div className="task-meta">
+        <div className="badges">
+          <TaskBadges task={task} />
+        </div>
+        <dl className="task-dates">
+          <div>
+            <dt>Due</dt>
+            <dd>
+              <DueDate task={task} />
+            </dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{formatDate(task.createdAt)}</dd>
+          </div>
+        </dl>
       </div>
     </li>
   )

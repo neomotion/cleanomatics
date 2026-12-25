@@ -1,24 +1,26 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f1f5f4, #0e1614);
-  --surface: light-dark(#ffffff, #16211e);
-  --surface-raised: light-dark(#f7faf9, #1d2a26);
-  --line: light-dark(#d6e0dd, #2b3b36);
-  --line-strong: light-dark(#7d908a, #6b817a);
-  --text: light-dark(#14231f, #e6efec);
-  --text-muted: light-dark(#51645e, #a0b3ad);
-  --accent: light-dark(#0d6b56, #6fd3b6);
-  --accent-hover: light-dark(#095543, #8fe0c8);
-  --accent-soft: light-dark(#dcefe9, #1c3a32);
-  --on-accent: light-dark(#ffffff, #08221b);
-  --info: light-dark(#1f5a8c, #8fc4ee);
-  --info-soft: light-dark(#e0edf8, #1b3245);
-  --warn: light-dark(#7d4e00, #ecc06f);
-  --warn-soft: light-dark(#fbeed3, #3a2f17);
-  --danger: light-dark(#a92c21, #ff9d91);
-  --danger-soft: light-dark(#fce8e5, #40211d);
+  --bg: light-dark(#f4f4f2, #0b0c0b);
+  --surface: light-dark(#ffffff, #161817);
+  --surface-raised: light-dark(#f0f0ed, #212423);
+  --line: light-dark(#e4e4df, #2a2e2c);
+  --line-strong: light-dark(#c9c9c2, #444a47);
+  --text: light-dark(#111312, #f1f3f2);
+  --text-muted: light-dark(#5f6461, #a1a8a4);
+  --primary: light-dark(#111312, #a9f0c6);
+  --primary-hover: light-dark(#2d322f, #c6f7d9);
+  --on-primary: light-dark(#ffffff, #0c1410);
+  --accent: light-dark(#0b6b47, #a9f0c6);
+  --accent-soft: light-dark(#d2f7e0, #1c3427);
+  --info: light-dark(#1f4fbf, #a5c3ff);
+  --info-soft: light-dark(#e3ebff, #1d2942);
+  --warn: light-dark(#a33708, #ffb48f);
+  --warn-soft: light-dark(#ffe8dc, #422416);
+  --danger: light-dark(#b3231a, #ff9d91);
+  --danger-soft: light-dark(#fde7e4, #42211d);
   --on-danger: light-dark(#ffffff, #330a05);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.16);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -26,10 +28,10 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --radius: 8px;
-  --radius-large: 12px;
+  --radius: 12px;
+  --radius-large: 20px;
 
-  font: 400 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font: 400 15px/1.55 'Geist Variable', system-ui, -apple-system, sans-serif;
   color: var(--text);
   background: var(--bg);
 }
@@ -73,20 +75,25 @@ h1,
 h2,
 h3 {
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: 28px;
+  font-size: clamp(34px, 4vw, 44px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
 }
 
 h2 {
-  font-size: 18px;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 h3 {
   font-size: 16px;
+  font-weight: 600;
 }
 
 button,
@@ -134,17 +141,16 @@ h1:focus {
   min-height: 40px;
   padding: 0 var(--space-4);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
+  border-radius: 999px;
   background: var(--surface);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms, border-color 120ms;
 }
 
 .button:hover:enabled,
 .icon-button:hover:enabled {
-  background: var(--accent-soft);
+  background: var(--surface-raised);
 }
 
 .button:disabled,
@@ -162,13 +168,13 @@ h1:focus {
 }
 
 .button-primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
 }
 
 .button-primary:hover:enabled {
-  background: var(--accent-hover);
+  background: var(--primary-hover);
 }
 
 .button-danger {
@@ -187,21 +193,17 @@ h1:focus {
   padding: 0 var(--space-3);
 }
 
-.button-quiet {
+.action-button {
+  width: 36px;
   min-height: 36px;
-  padding: 0 var(--space-2);
-  gap: 6px;
-  border-color: transparent;
-  background: transparent;
   color: var(--text-muted);
-  font-size: 14px;
 }
 
-.button-quiet:hover:enabled {
-  color: var(--accent);
+.action-button:hover:enabled {
+  color: var(--text);
 }
 
-.button-quiet-danger:hover:enabled {
+.action-delete:hover:enabled {
   background: var(--danger-soft);
   color: var(--danger);
 }
@@ -217,7 +219,7 @@ h1:focus {
 .field > label,
 .field > span:first-child {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -231,6 +233,13 @@ h1:focus {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+/* The native arrow cannot be styled, so a neutral one that suits both themes is drawn instead. */
+.field select {
+  padding-right: 36px;
+  appearance: none;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808683' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center;
 }
 
 .field textarea {
@@ -262,12 +271,12 @@ h1:focus {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: 6px;
+  padding: 3px 10px 3px var(--space-2);
+  border-radius: 999px;
   background: var(--surface-raised);
   color: var(--text-muted);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .badge-in_progress {
@@ -330,7 +339,8 @@ h1:focus {
 }
 
 .dialog::backdrop {
-  background: rgb(6 16 13 / 0.55);
+  background: rgb(10 12 11 / 0.45);
+  backdrop-filter: blur(6px);
 }
 
 .dialog-header,
