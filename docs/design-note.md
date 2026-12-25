@@ -42,7 +42,7 @@ The client creates one key per user submission and sends the same key on every r
 | Same key, already done | Replays the stored response; the write does not run |
 | Same key, different body | 409, because the client has a bug |
 
-Saving the key before the work matters: checking first and saving afterwards leaves a gap in which two simultaneous requests both pass the check. Here the check and save are one synchronous step in one Node process. With several servers it must be an atomic insert in shared storage (a unique constraint, or Redis `SET NX`), ideally in the same transaction as the task.
+Saving the key before the work matters: checking first and saving afterwards leaves a gap in which two simultaneous requests both pass the check. Here the check and save are one step without an `await` on one asyncio event loop, so no other request can run in between. With several servers it must be an atomic insert in shared storage (a unique constraint, or Redis `SET NX`), ideally in the same transaction as the task.
 
 Two more layers of state help. Within a turn, an identical write requested twice by the model runs once. Each pending delete is single use, so a second confirm does nothing. Matching on content alone is not enough, because a user may really want two tasks with the same title.
 
@@ -84,6 +84,6 @@ Alert on p95 latency, fallback rate and tool error rate. Run the evaluation case
 
 - The idempotency store, pending actions and circuit breaker live in one process's memory, because the assignment allows no database. They are lost on restart and would not be shared between servers.
 - Metrics are log lines only; there is no dashboard or alerting. A larger system should also time the model and each tool separately.
-- The real system prompt is longer than section 7: it adds the tool rules and today's date.
+- The real system prompt is longer than section 7: it adds the tool rules. Today's date is sent with the user's message.
 - There is no reranker. With eight short documents the two score cut-offs are enough.
 - The grounding check covers ids, dates, task fields and citations. It does not prove that every sentence follows from the passage; that would need a second model as judge.

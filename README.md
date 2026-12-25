@@ -7,22 +7,26 @@ A task manager with a normal React UI and an AI assistant. The assistant answers
 | Part | Stack |
 |---|---|
 | Frontend | React 19, Vite, plain CSS, self-hosted Geist font |
-| Backend | Node.js, Express 5, zod |
+| Backend | Python, FastAPI, Pydantic |
 | Data | In memory only, reset to 8 sample tasks on every restart |
-| LLM | Claude (`claude-opus-5-6`) through the official Anthropic SDK |
+| LLM | Claude (`claude-opus-5-6`) through the official Anthropic Python SDK |
 
 ## Run it
 
-You need Node.js 22.12 or newer. Use two terminals.
+You need Python 3.11 or newer for the backend and Node.js 22.12 or newer for the frontend. Use two terminals.
 
 **Backend**, on http://localhost:4000
 
 ```bash
 cd backend
-npm install
+python -m venv .venv
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 cp .env.example .env
-npm start
+python -m app
 ```
+
+Add `--reload` to restart on code changes.
 
 **Frontend**, on http://localhost:5173
 
@@ -58,26 +62,26 @@ The frontend has one optional variable, `VITE_API_URL` (see `frontend/.env.examp
 
 ### Checks
 
-Run these in `backend/`:
+Run these in `backend/`, with the virtual environment active:
 
 | Command | What it does |
 |---|---|
-| `npm test` | Automated tests for the API, routing, threshold, guards and idempotency. No network needed |
-| `npm run eval` | Runs the 8 required cases over HTTP and prints pass or fail |
-| `npm run eval -- --write` | Also regenerates `docs/sample-requests.md` |
-| `npm run calibrate` | Prints retrieval scores and the threshold table |
+| `python -m pytest` | Automated tests for the API, routing, threshold, guards and idempotency. No network needed |
+| `python -m scripts.evaluate` | Runs the 8 required cases through the HTTP API and prints pass or fail |
+| `python -m scripts.evaluate --write` | Also regenerates `docs/sample-requests.md` |
+| `python -m scripts.calibrate_threshold` | Prints retrieval scores and the threshold table |
 
 ## How it is built
 
 ```
-React UI ── src/api ──► routes ► controllers ─┐
-                                              ├─► taskService ─► in-memory Map
+React UI ── src/api ──► routers/tasks ────────┐
+                                              ├─► task_service ─► in-memory dict
 Chat panel ─ src/api ─► agent ─► tools ───────┘
                           ├─► retrieval over backend/kb/*.md
                           └─► Claude, or the offline planner
 ```
 
-`taskService` is the only code that touches task data. The REST controllers and the assistant tools both call it, and it validates with one set of zod schemas, so the two cannot drift apart. Full contract: [docs/architecture.md](docs/architecture.md).
+`task_service` is the only code that touches task data. The REST routes and the assistant tools both call it, and both validate with the same Pydantic models, so the two cannot drift apart. Full contract: [docs/architecture.md](docs/architecture.md).
 
 ### How the assistant decides
 
@@ -101,13 +105,13 @@ The model proposes and the code decides. These rules hold whatever the model wri
 
 ### How retrieval works
 
-The knowledge base is eight short policy documents. Search is a hand-written BM25 in [retrieval.js](backend/src/assistant/retrieval.js), with light stemming and a few synonyms. At this size embeddings would add a network call, a second key and scores that are harder to explain, for little gain. The cost is that BM25 matches words, not meaning, so a paraphrase with entirely different words can be missed.
+The knowledge base is eight short policy documents. Search is a hand-written BM25 in [retrieval.py](backend/app/assistant/retrieval.py), with light stemming and a few synonyms. At this size embeddings would add a network call, a second key and scores that are harder to explain, for little gain. The cost is that BM25 matches words, not meaning, so a paraphrase with entirely different words can be missed.
 
 Raw BM25 scores have no fixed range, so each score is divided by the highest score that query could reach. That gives 0 to 1. A word found in no document still counts towards the maximum, so unknown words pull the score down. This is why "What is our refund policy?" fails even though "policy" is in the documents.
 
 ### How the threshold was chosen
 
-`npm run calibrate` scores labelled questions, some covered by the documents and some not, including near misses.
+`python -m scripts.calibrate_threshold` scores labelled questions, some covered by the documents and some not, including near misses.
 
 | Question | Best score | Covered? |
 |---|---|---|
@@ -138,7 +142,7 @@ A second cut-off drops any document scoring under 60% of the best one, so weak e
 - [Sample requests and responses](docs/sample-requests.md) for the 8 required cases
 - [Design note](docs/design-note.md) for Part C
 - [Architecture and API contract](docs/architecture.md)
-- API docs: Swagger UI at `/api/docs`, source in [backend/openapi.json](backend/openapi.json)
+- API docs: Swagger UI at `/api/docs`, OpenAPI file at `/api/openapi.json`, both generated from the code. The Swagger page loads its scripts from a CDN, so it needs internet access
 - [Screenshots](docs/screenshots)
 
 ## Assumptions and trade-offs

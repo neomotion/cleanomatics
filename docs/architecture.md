@@ -3,31 +3,31 @@
 One app: a React UI and an AI assistant over the same in-memory task service.
 
 ```
-React UI ── src/api ──► Express routes ► controllers ─┐
-                                                       ├─► taskService ► in-memory Map
+React UI ── src/api ──► /api/tasks ─────────────────────────┐
+                                                            ├─► task_service ► in-memory dict
 Chat panel ─ src/api ─► /api/assistant/chat ► agent ► tools ┘
                                           └► retrieval (BM25 over backend/kb/*.md)
                                           └► llm (Claude | offline planner)
 ```
 
-## Backend layout (Node >= 22.12, ESM, Express 5)
+## Backend layout (Python >= 3.11, FastAPI)
 
 ```
 backend/
-  kb/*.md                      8 policy docs, frontmatter: id, title
-  openapi.json                 served by Swagger UI at /api/docs
-  src/server.js                listen only
-  src/app.js                   createApp({ llm? }) -> express app (llm injectable for tests)
-  src/config.js                every env var is read here
-  src/routes|controllers/      taskRoutes, assistantRoutes / taskController, assistantController
-  src/middleware/errorHandler.js   notFound + the only place an error becomes HTTP
-  src/middleware/idempotency.js    Idempotency-Key handling for POST
-  src/services/taskService.js  the ONLY code that touches task data
-  src/services/idempotencyService.js
-  src/validation/taskSchemas.js    zod schemas shared by REST and assistant tools
-  src/errors.js                AppError(status, code, message, details?)
-  src/assistant/               agent, tools, retrieval, pendingActions, grounding, prompt, llm/
-  test/*.test.js               node:test
+  kb/*.md                        8 policy docs, frontmatter: id, title
+  app/__main__.py                starts the server: python -m app
+  app/main.py                    create_app(): CORS, body size limit, routers
+  app/config.py                  every env var is read here
+  app/schemas.py                 Pydantic models shared by REST and the assistant tools, and the error texts
+  app/errors.py                  AppError, and the only place an error becomes HTTP
+  app/routers/                   tasks, assistant (JSON and event stream)
+  app/services/task_service.py   the ONLY code that touches task data
+  app/services/idempotency.py    Idempotency-Key handling for POST
+  app/assistant/agent.py         one chat turn: model loop, running tools, choosing the answer
+  app/assistant/                 turn, tools, guards, grounding, retrieval, pending_actions, dates, prompt
+  app/assistant/llm/             claude (official SDK), offline (rule-based planner)
+  scripts/                       evaluate, calibrate_threshold
+  tests/                         pytest
 ```
 
 ## Task
@@ -36,13 +36,15 @@ backend/
 
 Defaults: status `pending`, priority `medium`, dueDate `null`. Strings are trimmed. Unknown body fields are rejected (400). Dates must be real calendar dates. Ids are incrementing integers and never reused.
 
-### taskService (synchronous, throws AppError)
+### task_service (synchronous, raises AppError)
 
-- `listTasks({status, priority, q, dueBefore, sort, order, page, limit})` -> `{tasks, total, page, limit}`. `q` = case-insensitive substring on title+description. `dueBefore` = strictly before; tasks without a due date never match. `sort` = createdAt (default) | priority | dueDate; `order` = desc (default) | asc; null due dates always last. No `limit` = everything.
-- `getTask(id)`, `createTask(input, createdBy)`, `updateTask(id, fields)` (partial, at least one field), `deleteTask(id)` -> deleted task
-- `resetTasks()` reseeds (tests)
+- `list_tasks(TaskQuery)` with `status, priority, q, dueBefore, sort, order, page, limit` -> `{tasks, total, page, limit}`. `q` = case-insensitive substring on title+description. `dueBefore` = strictly before; tasks without a due date never match. `sort` = createdAt (default) | priority | dueDate; `order` = desc (default) | asc; null due dates always last. No `limit` = everything.
+- `get_task(id)`, `create_task(TaskCreate, created_by)`, `update_task(id, TaskUpdate)` (partial, at least one field), `delete_task(id)` -> deleted task
+- `reset_tasks()` reseeds (tests)
 
-Each function validates its own input with the zod schemas, so REST and tools cannot drift. Returned tasks are copies.
+Input arrives as a validated Pydantic model from both REST and the tools, so they cannot drift. Returned tasks are copies.
+
+The routes are `async def` and the service never awaits, so on the single event loop every change is atomic and needs no lock.
 
 ## REST
 
