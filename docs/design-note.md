@@ -82,7 +82,8 @@ Alert on p95 latency, fallback rate and tool error rate. Run the evaluation case
 
 ## Where Part B differs from this note
 
-- The idempotency store, pending actions and circuit breaker live in one process's memory, because the assignment allows no database. They are lost on restart and would not be shared between servers.
+- The idempotency store, pending actions, circuit breaker and chat memory live in one process's memory, because the assignment allows no database. They are lost on restart and would not be shared between servers.
+- The flow is a LangGraph graph with chat memory in its checkpointer. Memory keeps only what the user saw and is limited in size, so facts are looked up again and an old request cannot run twice.
 - Metrics are log lines only; there is no dashboard or alerting. A larger system should also time the model and each tool separately.
 - The real system prompt is longer than section 7: it adds the tool rules. Today's date is sent with the user's message.
 - There is no reranker. With eight short documents the two score cut-offs are enough.

@@ -10,8 +10,8 @@ from itertools import count
 import pytest
 
 from app.assistant.guards import ids_in, may_write
-from app.schemas import TaskUpdate
-from app.services.task_service import get_task, reset_tasks, update_task
+from app.schemas import TaskCreate, TaskUpdate
+from app.services.task_service import create_task, get_task, reset_tasks, update_task
 from tests.conftest import chat, codes, find
 
 HANG = "hang"
@@ -156,6 +156,17 @@ def test_narrowing_the_lookup_with_words_the_user_never_wrote_does_not_unlock_th
     )
     assert codes(response)[-1] == "AMBIGUOUS_REFERENCE"
     assert get_task(2)["status"] == "pending"
+
+
+@pytest.mark.parametrize("search", ["the login", "the login task", "login bug"])
+def test_a_small_word_does_not_make_one_of_several_matches_the_only_one(search):
+    create_task(TaskCreate(title="Fix the login bug", description="Fix the login bug"))
+    steps = [use(("list_tasks", {"q": word})) for word in ("login", search)]
+    response = ask(
+        "Close the login task", *steps, use(("update_task", {"id": 9, "fields": {"status": "completed"}})), say("ok")
+    )
+    assert codes(response)[-1] == "AMBIGUOUS_REFERENCE"
+    assert get_task(9)["status"] == "pending"
 
 
 def test_a_single_match_from_the_users_own_words_may_be_changed():

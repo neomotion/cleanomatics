@@ -93,6 +93,8 @@ class ChatRequest(StrictModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] = ""
     confirm: StrictBool = False
     pendingActionId: Annotated[str, StringConstraints(max_length=200)] | None = None
+    # Messages with the same id share one memory. Without an id, the message stands alone.
+    conversationId: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None = None
 
     @model_validator(mode="after")
     def _has_content(self):
@@ -211,7 +213,13 @@ _RULES = {
     "limit": "Limit must be a whole number from 1 to 100.",
     "confirm": "Confirm must be true or false.",
 }
-_LABELS = {"title": "Title", "description": "Description", "q": "Search text", "message": "Message"}
+_LABELS = {
+    "title": "Title",
+    "description": "Description",
+    "q": "Search text",
+    "message": "Message",
+    "conversationId": "Conversation id",
+}
 
 
 def error_details(errors: list[dict]) -> list[dict]:

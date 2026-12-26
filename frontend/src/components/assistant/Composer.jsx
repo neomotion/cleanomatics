@@ -35,7 +35,7 @@ export default function Composer({ busy, onSend }) {
         </button>
       </div>
       <p id="composer-hint" className="hint">
-        Each message is handled on its own, so include the task number or title.
+        You can refer back to earlier messages. Reloading the page starts a new chat.
       </p>
     </form>
   )

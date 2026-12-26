@@ -486,10 +486,17 @@ def _next_calls(plan: Ask | Calls | Create | Find, done: list[dict]) -> list[tup
     )
 
 
+def _is_text(entry: dict) -> bool:
+    return entry["role"] == "user" and entry["content"][0]["type"] == "text"
+
+
 class OfflinePlanner:
     mode = "offline"
 
     async def next(self, system: str, messages: list[dict], tools: list[dict]) -> list[dict]:
+        # It only understands complete requests, so it reads the current turn and leaves the earlier chat out.
+        start = max(i for i, entry in enumerate(messages) if len(entry["content"]) == 2 and _is_text(entry))
+        messages = messages[start:]
         date_block, message_block = messages[0]["content"]
         today = re.search(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", date_block["text"])[0]
         try:

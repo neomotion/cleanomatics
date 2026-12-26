@@ -37,7 +37,13 @@ TOOL_DEFINITIONS = [
         "name": "search_knowledge_base",
         "description": "Search the task guides: priority, status, due dates, deletion, titles, descriptions, ownership, what the assistant can do. Call this before answering any question about a policy, rule, definition or recommendation. An empty result means the guides do not cover it.",
         "parameters": _object(
-            {"query": {"type": "string", "description": "The user's question, in the user's own words."}}, ("query",)
+            {
+                "query": {
+                    "type": "string",
+                    "description": "The user's question, in the user's own words. Complete it when it depends on earlier messages.",
+                }
+            },
+            ("query",),
         ),
     },
     {

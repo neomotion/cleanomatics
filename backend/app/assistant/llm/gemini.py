@@ -32,6 +32,8 @@ def _to_steps(message: dict) -> list[dict]:
     """The agent's messages in the format of the Interactions API."""
     blocks = message["content"]
     if message["role"] == "assistant":
+        if blocks[0]["type"] == "text":  # an answer from an earlier turn
+            return [{"type": "model_output", "content": blocks}]
         return blocks[0]["steps"]
     if blocks[0]["type"] == "text":
         return [{"type": "user_input", "content": blocks}]

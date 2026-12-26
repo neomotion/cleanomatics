@@ -23,7 +23,8 @@ backend/
   app/routers/                   tasks, assistant (JSON and event stream)
   app/services/task_service.py   the ONLY code that touches task data
   app/services/idempotency.py    Idempotency-Key handling for POST
-  app/assistant/agent.py         one chat turn: model loop, running tools, choosing the answer
+  app/assistant/agent.py         the LangGraph graph for one chat turn, running tools, choosing the answer
+  app/assistant/memory.py        what a chat remembers, what "it" refers to, how old turns shrink
   app/assistant/                 turn, tools, guards, grounding, retrieval, pending_actions, dates, prompt
   app/assistant/llm/             gemini (official SDK), offline (rule-based planner)
   scripts/                       evaluate, calibrate_threshold
@@ -64,7 +65,7 @@ Every error: `{ "error": { "code": "VALIDATION_ERROR|NOT_FOUND|...", "message": 
 
 ## POST /api/assistant/chat
 
-Request `{ message: string(<=2000), confirm?: boolean=false, pendingActionId?: string|null }`. Message may be empty only when `pendingActionId` is given.
+Request `{ message: string(<=2000), confirm?: boolean=false, pendingActionId?: string|null, conversationId?: string(<=100)|null }`. Messages with the same `conversationId` share one memory; without it a message stands alone. Message may be empty only when `pendingActionId` is given.
 
 Response 200:
 
@@ -88,13 +89,13 @@ Response 200:
 ## Agent flow
 
 1. Validate, idempotency lookup.
-2. Confirm / cancel path: code only.
-3. Loop (max 5 model calls, one overall deadline): the model picks among `search_knowledge_base`, the five task tools, and `ask_user`. Code runs them.
+2. `recall`: load the earlier turns of this `conversationId` and work out what the message refers to. Confirm / cancel then goes to code only.
+3. Loop between the `model` and `tools` nodes (max 5 model calls, one overall deadline): the model picks among `search_knowledge_base`, the five task tools, and `ask_user`. Code runs them.
 4. Code guards, independent of the model:
    - retrieval below the threshold returns nothing to the model;
    - no evidence and no task tool call -> fixed "I can't verify that" answer, route `none`; `ask_user` is the only exception;
    - `delete_task` never deletes, it stores a pending action;
-   - update/delete ids must come from the user's message or a single unambiguous lookup result this turn, otherwise AMBIGUOUS_REFERENCE / MISSING_ID with candidates;
+   - update/delete ids must come from the user's message, the open question it replies to, the task just shown ("it"), or a single unambiguous lookup result this turn, otherwise AMBIGUOUS_REFERENCE / MISSING_ID with candidates;
    - identical writes within a turn run once; writes are never retried;
    - answers mentioning task ids, dates or document ids not present in evidence/tool results/user message are replaced by a deterministic rendering of the real results.
 5. `route` is computed from what actually ran, never self-reported by the model.

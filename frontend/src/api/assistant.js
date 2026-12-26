@@ -34,10 +34,10 @@ async function readEvents(response, onStatus) {
   throw new ApiError({ code: 'INCOMPLETE', message: 'The connection closed before the answer arrived.' })
 }
 
-const chat = (body, { idempotencyKey, onStatus }) =>
+const chat = (body, { conversationId, idempotencyKey, onStatus }) =>
   request('/api/assistant/chat', {
     method: 'POST',
-    body,
+    body: { ...body, conversationId },
     idempotencyKey,
     timeout: TIMEOUT,
     headers: { Accept: 'text/event-stream' },

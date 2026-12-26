@@ -5,9 +5,11 @@ import re
 
 from app.assistant.dates import add_days, dates_in
 from app.assistant.guards import asks_for_change, digits_for_words, ids_in
+from app.assistant.retrieval import tokenize
 from app.assistant.tools import WRITE_TOOLS
 from app.assistant.turn import Turn
 
+CHAT_MARK = "[chat]"  # how the model cites the earlier messages
 CANNOT_VERIFY = (
     "I can't verify that. I can only answer from the task guides and your task list, and neither of them covers it."
 )
@@ -108,7 +110,7 @@ def _claims_false_change(turn: Turn, sentence: str, writes: list[dict]) -> bool:
         return False
     verb = ((active[1] or active[2]) if active else passive[1]).lower()
     is_delete = verb in ("deleted", "removed")
-    about_this_turn = asks_for_change(turn.message) and not re.search(r"\[[a-z-]+\]", sentence)
+    about_this_turn = asks_for_change(turn.words) and not re.search(r"\[[a-z-]+\]", sentence)
     if not active and not about_this_turn and not (is_delete and ids_in(sentence)):
         return False
     if is_delete:
@@ -135,10 +137,11 @@ def find_problem(turn: Turn, text: str, today: str) -> str | None:
         if result := call.get("result"):
             tasks += result["tasks"] if "tasks" in result else [result.get("task", result)]
     guides = [item["text"] for item in turn.evidence]
-    sources = "\n".join([turn.message, today, json.dumps(tasks, ensure_ascii=False), *guides])
+    chat = _chat_text(turn)
+    sources = "\n".join([turn.words, chat, today, json.dumps(tasks, ensure_ascii=False), *guides])
 
     mentioned = ids_in(answer)
-    if not set(mentioned) <= {*(task["id"] for task in tasks), *ids_in(turn.message)}:
+    if not set(mentioned) <= {*(task["id"] for task in tasks), *ids_in(turn.words), *ids_in(chat), *turn.allowed_ids}:
         return "unknown_task_id"
     if _has_unknown_date(turn, answer, today, sources):
         return "unknown_date"
@@ -168,6 +171,32 @@ def find_problem(turn: Turn, text: str, today: str) -> str | None:
         if _has_unknown_number(answer, sources):
             return "unknown_number"
     return None
+
+
+# Words that talk about a chat. They need no source.
+_CHAT_WORDS = set(
+    tokenize(
+        "ask asked asking said say told tell talk talked discuss discussed mention mentioned question questions message"
+        " messages chat conversation earlier before previous previously first second third last then after start started"
+        " began answer answered reply replied request requested want wanted call called name also so far"
+    )
+)
+
+
+def _chat_text(turn: Turn) -> str:
+    return "\n".join(f"{item['user']}\n{item['answer']}" for item in turn.history)
+
+
+def answer_from_chat(turn: Turn, text: str, today: str) -> str:
+    """For questions about the chat itself. The model's words are kept only when every one of them is in the chat.
+    Task facts are never taken from here, because they may be out of date."""
+    chat = f"{_chat_text(turn)}\n{turn.message}"
+    known = {*tokenize(chat), *_CHAT_WORDS}
+    states_task_fact = _STATED_STATUS.search(text) or _STATED_PRIORITY.search(text) or dates_in(text)
+    if set(tokenize(text)) <= known and not states_task_fact and not _has_unknown_number(text, chat):
+        return text
+    asked = "\n".join(f"- {item['user']}" for item in turn.history[-10:])
+    return f"I can't verify more than this. Earlier in this chat you wrote:\n{asked}"
 
 
 # ---------- answers written by code ----------
@@ -229,7 +258,7 @@ def render_answer(turn: Turn) -> str:
 
     # A list that only served to find the task to change is noise, unless the user asked to see it.
     changing = any(call["name"] in WRITE_TOOLS for call in turn.tool_calls)
-    if not changing or re.search(r"\b(show|list|display)\b", turn.message, _FLAGS):
+    if not changing or re.search(r"\b(show|list|display)\b", turn.words, _FLAGS):
         if lists := _succeeded(turn, "list_tasks"):
             parts.append(_render_lists(lists))
         for call in _succeeded(turn, "get_task"):
@@ -245,4 +274,4 @@ def render_answer(turn: Turn) -> str:
         parts.append(f'From the guide "{best["title"]}":\n{best["passage"]} [{best["docId"]}]')
     elif turn.retrieval:
         parts.append("The task guides do not cover the rest of your question, so I can't verify that part.")
-    return "\n\n".join(parts)
+    return "\n\n".join(dict.fromkeys(parts))  # the model may repeat a refused call

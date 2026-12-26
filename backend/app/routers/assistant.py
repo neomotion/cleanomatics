@@ -29,6 +29,7 @@ async def chat(
                 message=data.message,
                 confirm=data.confirm,
                 pending_action_id=data.pendingActionId,
+                conversation_id=data.conversationId,
                 request_id=str(uuid4()),
                 on_status=on_status,
             )

@@ -5,6 +5,8 @@ import { cancelAction, confirmAction, sendMessage } from '../api/assistant.js'
 // so retrying a turn can never create or delete something twice.
 export function useAssistant({ onTasksChanged }) {
   const [turns, setTurns] = useState([])
+  // The server remembers the chat under this id. A page reload starts a new chat.
+  const [conversationId] = useState(() => crypto.randomUUID())
   // A ref, not state: two quick clicks can both run before React re-renders.
   const busyRef = useRef(false)
 
@@ -17,6 +19,7 @@ export function useAssistant({ onTasksChanged }) {
     patchTurn(turn.id, { state: 'working', label: 'Thinking', error: null })
     try {
       const response = await turn.send({
+        conversationId,
         idempotencyKey: turn.id,
         onStatus: (label) => patchTurn(turn.id, { label }),
       })
